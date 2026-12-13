@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#173D35"><title>EDG Studio</title>
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="authView" class="auth-wrap">
+    <section class="auth-card">
+      <div class="brand-mark">ED<span>.</span></div>
+      <p class="eyebrow">ESPACE DE COMMUNICATION</p><h1>EDG Studio</h1>
+      <p class="muted">Organise tes idées, prépare tes publications et garde une communication cohérente.</p>
+      <label>Adresse e-mail<input id="email" type="email" autocomplete="username" placeholder="toi@exemple.fr"></label>
+      <label>Mot de passe<input id="password" type="password" autocomplete="current-password" placeholder="Mot de passe"></label>
+      <div class="auth-actions"><button id="loginBtn" class="primary">Se connecter</button><button id="signupBtn" class="secondary">Créer mon accès</button></div>
+      <p id="authMessage" class="notice"></p>
+      <small>Accès privé · Données synchronisées avec Firebase</small>
+    </section>
+  </div>
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark small">ED<span>.</span></div><div><b>EDG Studio</b><small>COMMUNICATION</small></div></div>
+      <nav>
+        <button class="nav active" data-page="dashboard">◫ <span>Vue d’ensemble</span></button>
+        <button class="nav" data-page="planner">▦ <span>Calendrier</span></button>
+        <button class="nav" data-page="editor">＋ <span>Nouvelle publication</span></button>
+        <button class="nav" data-page="library">▤ <span>Bibliothèque</span></button>
+        <button class="nav" data-page="brand">◈ <span>Identité visuelle</span></button>
+      </nav>
+      <div class="sidebar-bottom"><span class="online-dot"></span> Espace privé <button id="logoutBtn" class="logout">Déconnexion</button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><p class="eyebrow" id="todayLabel">ESPACE DE TRAVAIL</p><h1 id="pageTitle">Vue d’ensemble</h1></div><button id="quickCreate" class="primary">＋ Créer un contenu</button></header>
+      <section id="dashboardPage" class="page">
+        <div class="welcome"><div><p class="eyebrow light">TON ESPACE ÉDITORIAL</p><h2>Une communication claire,<br>cohérente et engagée.</h2><p>Centralise tes actions, tes idées et tes prochaines publications.</p></div><div class="welcome-symbol">ED.</div></div>
+        <div class="stats"><article class="stat"><span>À préparer</span><strong id="draftCount">0</strong><small>Brouillons</small></article><article class="stat"><span>Programmées</span><strong id="scheduledCount">0</strong><small>À publier manuellement</small></article><article class="stat"><span>Publiées</span><strong id="publishedCount">0</strong><small>Historique</small></article></div>
+        <div class="section-head"><div><p class="eyebrow">ORGANISATION</p><h2>À venir</h2></div><button class="text-btn" data-goto="planner">Voir le calendrier →</button></div>
+        <div id="upcomingList" class="content-list empty">Aucune publication prévue pour le moment.</div>
+        <div class="tip"><b>Conseil éditorial</b><p>Alterner les actions de terrain, les initiatives citoyennes, les projets et les bilans permet de montrer à la fois l’engagement et les résultats concrets.</p></div>
+      </section>
+      <section id="plannerPage" class="page hidden">
+        <div class="toolbar"><button id="prevMonth" class="icon-btn">←</button><h2 id="monthLabel"></h2><button id="nextMonth" class="icon-btn">→</button><button id="todayBtn" class="secondary">Aujourd’hui</button></div>
+        <div class="calendar" id="calendar"></div><div class="content-list" id="dayItems"><p class="muted">Sélectionne une date pour afficher les contenus prévus.</p></div>
+      </section>
+      <section id="editorPage" class="page hidden">
+        <div class="editor-grid">
+          <div class="panel">
+            <p class="eyebrow">CRÉATION</p><h2>Préparer un contenu</h2>
+            <label>Titre interne<input id="postTitle" maxlength="90" placeholder="Ex. Collecte de déchets à la plage"></label>
+            <div class="two-col"><label>Format<select id="postFormat"><option>Publication</option><option>Story</option><option>Reel</option><option>Carrousel</option></select></label><label>Rubrique<select id="postPillar"><option>Environnement</option><option>Engagement citoyen</option><option>CMJ</option><option>Vie du lycée</option><option>Projet / Trophée NSI</option><option>Bilan / retour</option></select></label></div>
+            <label>Angle ou informations à communiquer<textarea id="postBrief" rows="4" placeholder="Que s’est-il passé ? Où ? Avec qui ? Quel résultat ?"></textarea></label>
+            <div class="two-col"><label>Date prévue<input id="postDate" type="date"></label><label>Heure prévue<input id="postTime" type="time" value="18:00"></label></div>
+            <label>Légende Instagram<textarea id="postCaption" rows="7" placeholder="Ta légende apparaîtra ici…"></textarea></label>
+            <label>Hashtags<input id="postTags" placeholder="#engagement #environnement"></label>
+            <label>Photo ou image à intégrer<input id="mediaFile" type="file" accept="image/*"></label>
+            <p class="muted small-text">Importe une photo que tu as prise ou que tu as le droit d'utiliser. Elle reste dans ton navigateur pour la composition.</p>
+            <div class="button-row"><button id="generateBtn" class="secondary">✦ Proposer une légende</button><button id="makeVisualBtn" class="secondary">Créer le visuel</button><button id="saveBtn" class="primary">Enregistrer</button></div>
+            <div class="button-row"><button id="downloadVisualBtn" class="secondary" disabled>Télécharger le PNG</button></div>
+            <p id="visualMessage" class="notice"></p>
+            <p id="editorMessage" class="notice"></p>
+          </div>
+          <div class="panel preview-panel"><p class="eyebrow">APERÇU</p><h2>Ton contenu</h2><div class="preview"><div class="preview-head"><div class="avatar">ED</div><b>eloan.duchemin</b><span>•••</span></div><div class="preview-art" id="previewArt"><img id="previewPhoto" class="preview-photo hidden" alt="Photo choisie pour la publication"><span id="previewPillar">ENVIRONNEMENT</span><strong id="previewTitle">Ton prochain engagement</strong><small>AGIR · PARTICIPER · TRANSMETTRE</small></div><div class="preview-copy" id="previewCaption">La légende de ta publication s’affichera ici.</div></div><p class="muted small-text">Aperçu indicatif : le visuel final pourra être créé avec les photos et modèles de ta bibliothèque.</p></div>
+        </div>
+      </section>
+      <section id="libraryPage" class="page hidden"><div class="section-head"><div><p class="eyebrow">ARCHIVES</p><h2>Tous tes contenus</h2></div><select id="filterStatus"><option value="all">Tous les statuts</option><option value="draft">Brouillons</option><option value="scheduled">Programmés</option><option value="published">Publiés</option></select></div><div id="libraryList" class="content-list empty">Aucun contenu enregistré.</div></section>
+      <section id="brandPage" class="page hidden">
+        <div class="panel"><p class="eyebrow">CHARTE GRAPHIQUE</p><h2>Une identité reconnaissable</h2><p class="muted">Palette de référence pour garder une cohérence entre les publications, stories et présentations.</p>
+          <div class="swatches"><div><i style="background:#173D35"></i><b>Vert profond</b><code>#173D35</code></div><div><i style="background:#E7EFE8"></i><b>Vert sauge</b><code>#E7EFE8</code></div><div><i style="background:#F5F2E9"></i><b>Beige clair</b><code>#F5F2E9</code></div><div><i style="background:#E7B94F"></i><b>Jaune solaire</b><code>#E7B94F</code></div><div><i style="background:#243746"></i><b>Bleu ardoise</b><code>#243746</code></div></div>
+          <div class="brand-guides"><div><h3>Typographie</h3><p>Montserrat pour les titres · Lato ou Open Sans pour les textes.</p></div><div><h3>Photographies</h3><p>Privilégier les photos documentaires, la lumière naturelle et les images authentiques d’actions.</p></div><div><h3>Ton éditorial</h3><p>Clair, concret, positif et sobre. Mettre en avant les initiatives, les participants et les résultats sans exagération.</p></div></div>
+        </div>
+      </section>
+      <footer>EDG Studio <span>·</span> Un outil personnel de communication</footer>
+    </main>
+  </div>
+  <script type="module" src="app.js"></script>
+</body></html>
