@@ -32,9 +32,9 @@ const defaultPage = () => ({
   kicker: "ENGAGEMENT CITOYEN", title: "Agir\nensemble.",
   subtitle: "Des initiatives concrètes pour demain.",
   footer: "EDG · ENGAGEMENT & INITIATIVES", theme: "republic",
-  layout: "bands", bg: "solid", sticker: "✳", type: "Couverture", photo: "", font: "condensed"
+  layout: "bands", bg: "solid", sticker: "✳", type: "Couverture", photo: "", photoFit: "cover", photoPosition: "center", photoZoom: 100, font: "condensed", elements: []
 });
-let pages = [defaultPage()], current = 0, mode = "single", format = "social";
+let pages = [defaultPage()], current = 0, mode = "single", format = "social", selectedElement = -1;
 let plans = [], uid = null, saveTimer = null, isSignup = false;
 let monthCursor = new Date(), selectedCalendarDate = "", reminderInterval = null;
 const workspaceRef = () => doc(db, "users", uid, "workspace", "main");
@@ -145,7 +145,7 @@ async function saveCloud() {
 function syncFormatControls() { $$(".format").forEach(button => button.classList.toggle("selected", button.dataset.format === format)); }
 function syncModeControls() { $$(".mode").forEach(button => button.classList.toggle("selected", button.dataset.mode === mode)); }
 function formatRatio() {
-  return ({ social: "4 / 5", square: "1 / 1", story: "9 / 16", flyer: "0.707 / 1", text: "0.707 / 1", slide: "16 / 9", fbfeed: "1200 / 630", fbsquare: "1 / 1", fbcover: "1640 / 624", fbevent: "1920 / 1005" })[format] || "4 / 5";
+  return ({ social: "4 / 5", square: "1 / 1", igportrait: "4 / 5", iglandscape: "1.91 / 1", igprofile: "1 / 1", story: "9 / 16", fbstory: "9 / 16", flyer: "0.707 / 1", text: "0.707 / 1", slide: "16 / 9", fbfeed: "1200 / 630", fbsquare: "1 / 1", fbportrait: "4 / 5", fbprofile: "1 / 1", fbcover: "1640 / 624", fbgroup: "1640 / 856", fbevent: "1920 / 1005" })[format] || "4 / 5";
 }
 function render() {
   const data = page();
@@ -154,10 +154,15 @@ function render() {
   const theme = themes[data.theme] || themes.republic;
   artboard.className = `artboard ${theme.cls} layout-${data.layout || "bands"} bg-${data.bg || "solid"}`;
   artboard.style.aspectRatio = formatRatio();
-  artboard.style.maxWidth = format === "slide" || format === "fbfeed" || format === "fbevent" || format === "fbcover" ? "720px" : format === "story" ? "380px" : "520px";
+  artboard.style.maxWidth = ["slide","fbfeed","iglandscape","fbevent","fbcover","fbgroup"].includes(format) ? "720px" : ["story","fbstory"].includes(format) ? "380px" : "520px";
   artboard.style.setProperty("--accent", data.customAccent || theme.accent);
   artboard.style.setProperty("--photo", data.photo ? `url("${data.photo}")` : "none");
   artboard.style.setProperty("--photo-opacity", data.photo ? ".24" : "0");
+  artboard.style.setProperty("--photo-size", data.photoFit === "contain" ? "contain" : data.photoFit === "stretch" ? "100% 100%" : `${Math.max(100, Number(data.photoZoom)||100)}%`);
+  artboard.style.setProperty("--photo-position", data.photoPosition || "center");
+  if ($("#photoFit")) $("#photoFit").value = data.photoFit || "cover";
+  if ($("#photoPosition")) $("#photoPosition").value = data.photoPosition || "center";
+  if ($("#photoZoom")) $("#photoZoom").value = data.photoZoom || 100;
   $("#kicker").textContent = data.kicker || "";
   $("#pageNo").textContent = `${current + 1}/${pages.length}`;
   $("#artTitle").textContent = data.title || "";
@@ -173,6 +178,7 @@ function render() {
   $("#footerInput").value = data.footer || "";
   $("#fontSelect").value = data.font || "condensed";
   $$(".style-choice").forEach(button => button.classList.toggle("chosen", button.dataset.style === data.theme));
+  renderElements();
   $$("#layouts button").forEach(button => button.classList.toggle("active", button.dataset.layout === data.layout));
   $$("#backgrounds button").forEach(button => button.classList.toggle("active", button.dataset.bg === data.bg));
   $$("#pageTypes button").forEach(button => button.classList.toggle("active", button.dataset.type === data.type));
@@ -184,6 +190,18 @@ function render() {
   $("#brandCheck").textContent = "✓ Charte appliquée";
   scheduleSave();
 }
+function renderElements(){
+ const host=$("#elementList"), editor=$("#elementEditor"), list=page().elements||[]; if(!host)return;
+ host.innerHTML=""; if(!list.length)host.innerHTML='<p class="hint">Aucun élément supplémentaire.</p>';
+ list.forEach((el,i)=>{const b=document.createElement("button");b.type="button";b.className="element-row"+(i===selectedElement?" active":"");b.textContent=`${i+1}. ${el.kind} · ${el.text||el.kind}`;b.onclick=()=>{selectedElement=i;renderElements();};host.append(b);});
+ const el=list[selectedElement]; if(editor)editor.hidden=!el; if(!el)return;
+ [["elementText",el.text||""],["elementColor",el.color||"#173b67"],["elementSize",el.size||8],["elementX",el.x??50],["elementY",el.y??50]].forEach(([id,v])=>{const n=$("#"+id);if(n)n.value=v;});
+}
+function addElement(kind){rememberHistory();const defaults={text:{text:"Votre texte",size:8},badge:{text:"INFORMATION",size:6},circle:{text:"",size:12},rect:{text:"",size:12},line:{text:"",size:8},star:{text:"✳",size:8},arrow:{text:"↗",size:9}};page().elements=page().elements||[];page().elements.push({kind,...(defaults[kind]||defaults.text),color:themes[page().theme]?.accent||"#173b67",x:50,y:50});selectedElement=page().elements.length-1;renderElements();render();scheduleSave();}
+function updateSelectedElement(id,value){const el=page().elements?.[selectedElement];if(!el)return;rememberHistory();const keys={elementText:"text",elementColor:"color",elementSize:"size",elementX:"x",elementY:"y"};el[keys[id]]=id==="elementSize"||id==="elementX"||id==="elementY"?Number(value):value;renderElements();render();scheduleSave();}
+$$('[data-add-element]').forEach(b=>b.addEventListener('click',()=>addElement(b.dataset.addElement)));
+["elementText","elementColor","elementSize","elementX","elementY"].forEach(id=>["input","change"].forEach(evt=>$("#"+id)?.addEventListener(evt,e=>updateSelectedElement(id,e.target.value))));
+$("#deleteElement")?.addEventListener("click",()=>{if(selectedElement<0)return;rememberHistory();page().elements.splice(selectedElement,1);selectedElement=-1;renderElements();render();scheduleSave();});
 function setPageProperty(key, value) { rememberHistory(); page()[key] = value; render(); }
 ["kickerInput", "titleInput", "subtitleInput", "footerInput"].forEach((id, index) => {
   $("#" + id)?.addEventListener("input", event => {
@@ -254,7 +272,13 @@ $("#photoInput")?.addEventListener("change", async event => {
     render(); setCloudStatus("Photo enregistrée sur cet appareil");
   } catch (error) { console.error("Photo locale",error); alert("Impossible de traiter cette image sur cet appareil."); }
 });
-$("#removePhoto")?.addEventListener("click", () => { page().photo = ""; render(); });
+["photoFit", "photoPosition", "photoZoom"].forEach(id => ["input", "change"].forEach(type => $("#" + id)?.addEventListener(type, event => {
+  rememberHistory();
+  const key = id === "photoFit" ? "photoFit" : id === "photoPosition" ? "photoPosition" : "photoZoom";
+  page()[key] = id === "photoZoom" ? Number(event.target.value) : event.target.value;
+  render(); scheduleSave();
+})));
+$("#removePhoto")?.addEventListener("click", () => { rememberHistory(); page().photo = ""; render(); scheduleSave(); });
 $("#captionInput")?.addEventListener("input", scheduleSave);
 $("#hashtagsInput")?.addEventListener("input", scheduleSave);
 ["instagramHandle", "facebookHandle"].forEach(id => $("#" + id)?.addEventListener("input", () => { render(); scheduleSave(); }));
@@ -349,12 +373,16 @@ function checkReminders() {
 
 function exportDimensions() {
   if (format === "slide") return [1920, 1080];
+  if (format === "iglandscape") return [1080, 566];
+  if (format === "igportrait" || format === "fbportrait") return [1080, 1350];
+  if (format === "igprofile" || format === "fbprofile") return [1080, 1080];
+  if (format === "fbstory") return [1080, 1920];
+  if (format === "fbgroup") return [1640, 856];
   if (format === "flyer" || format === "text") return [1240, 1754];
   if (format === "story") return [1080, 1920];
   if (format === "square") return [1080, 1080];
   if (format === "fbsquare") return [1200, 1200];
   if (format === "fbfeed") return [1200, 630];
-  if (format === "fbsquare") return [1200, 1200];
   if (format === "fbcover") return [1640, 624];
   if (format === "fbevent") return [1920, 1005];
   return [1080, 1350];
@@ -382,9 +410,9 @@ async function canvasForPage(data, index) {
     context.fillStyle = accent; context.globalAlpha = .12; context.beginPath(); context.arc(width * .88, height * .42, width * .31, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1;
     const family = ({ condensed: "Impact,Arial Narrow,sans-serif", space: "Arial,sans-serif", serif: "Georgia,serif", sans: "Arial,sans-serif" })[data.font || "condensed"];
     context.fillStyle = data.theme === "impact" ? "#fff" : "#142b40";
-    let fontSize = Math.round(width * (format === "story" ? .105 : .095));
+    let fontSize = Math.round(width * (["story","fbstory"].includes(format) ? .105 : .095));
     context.font = `900 ${fontSize}px ${family}`;
-    let y = height * (format === "story" ? .38 : .39);
+    let y = height * (["story","fbstory"].includes(format) ? .38 : .39);
     const lines = safeText(data.title).split("\n");
     lines.forEach(line => { wrapText(context, line, width * .08, y, width * .84, fontSize * 1.08); y += fontSize * 1.1; });
     context.fillStyle = data.theme === "impact" ? "#fff" : "#263d4d";
@@ -394,11 +422,29 @@ async function canvasForPage(data, index) {
     const socialTag = [$("#instagramHandle")?.value ? "@" + $("#instagramHandle").value.replace(/^@/, "") : "", $("#facebookHandle")?.value ? "FB · " + $("#facebookHandle").value : ""].filter(Boolean).join("  ·  ");
     context.fillText([data.footer || "", socialTag].filter(Boolean).join("   |   "), width * .08, height * .95, width * .78);
     context.fillText(`${index + 1}/${pages.length}`, width * .88, height * .95);
+    (data.elements||[]).forEach(el=>{const x=width*(Number(el.x??50)/100), y=height*(Number(el.y??50)/100), size=width*(Number(el.size||8)/100);context.save();context.fillStyle=el.color||accent;context.strokeStyle=el.color||accent;context.lineWidth=Math.max(3,size*.08);context.textAlign="center";context.textBaseline="middle";
+      if(el.kind==="circle"){context.beginPath();context.arc(x,y,size,0,Math.PI*2);context.fill();}
+      else if(el.kind==="rect"||el.kind==="badge"){const w=size*(el.kind==="badge"?2.8:2),h=size*.8;context.fillRect(x-w/2,y-h/2,w,h);if(el.kind==="badge"&&el.text){context.fillStyle="#fff";context.font=`bold ${Math.max(14,h*.48)}px Arial`;context.fillText(el.text,x,y,w*.9);}}
+      else if(el.kind==="line"){context.beginPath();context.moveTo(x-size*2,y);context.lineTo(x+size*2,y);context.stroke();}
+      else {context.font=`bold ${Math.max(18,size*2)}px Arial`;context.fillText(el.text|| (el.kind==="arrow"?"↗":"✳"),x,y);}
+      context.restore();});
   };
   if (data.photo) {
     await new Promise(resolve => {
       const image = new Image();
-      image.onload = () => { context.globalAlpha = .24; context.drawImage(image, 0, 0, width, height); context.globalAlpha = 1; paint(); resolve(); };
+      image.onload = () => {
+        const fit = data.photoFit || "cover";
+        const zoom = Math.max(100, Number(data.photoZoom) || 100) / 100;
+        const pos = data.photoPosition || "center";
+        let dw = width, dh = height, dx = 0, dy = 0;
+        if (fit === "stretch") { dw = width; dh = height; }
+        else if (fit === "contain") { const scale = Math.min(width/image.width, height/image.height); dw=image.width*scale; dh=image.height*scale; }
+        else { const scale = Math.max(width/image.width, height/image.height) * zoom; dw=image.width*scale; dh=image.height*scale; }
+        const horizontal = pos.includes("left") ? 0 : pos.includes("right") ? 1 : .5;
+        const vertical = pos.includes("top") ? 0 : pos.includes("bottom") ? 1 : .5;
+        dx = (width-dw)*horizontal; dy = (height-dh)*vertical;
+        context.globalAlpha = .24; context.drawImage(image, dx, dy, dw, dh); context.globalAlpha = 1; paint(); resolve();
+      };
       image.onerror = () => { paint(); resolve(); }; image.src = data.photo;
     });
   } else paint();
