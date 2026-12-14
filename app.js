@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 // Configuration issue: all fields must come from the same Firebase Web app.
@@ -32,10 +32,10 @@ const defaultPage = () => ({
   kicker: "ENGAGEMENT CITOYEN", title: "Agir\nensemble.",
   subtitle: "Des initiatives concrètes pour demain.",
   footer: "EDG · ENGAGEMENT & INITIATIVES", theme: "republic",
-  layout: "bands", bg: "solid", sticker: "✳", type: "Couverture", photo: "", photoFit: "cover", photoPosition: "center", photoZoom: 100, font: "condensed", elements: []
+  layout: "bands", bg: "solid", sticker: "✳", type: "Couverture", photo: "", photoFit: "cover", photoPosition: "center", photoZoom: 100, photoX:50, photoY:50, photoOpacity:24, photoRotation:0, font: "condensed", elements: []
 });
 let pages = [defaultPage()], current = 0, mode = "single", format = "social", selectedElement = -1;
-let plans = [], uid = null, saveTimer = null, isSignup = false;
+let plans = [], uid = null, saveTimer = null;
 let monthCursor = new Date(), selectedCalendarDate = "", reminderInterval = null;
 const workspaceRef = () => doc(db, "users", uid, "workspace", "main");
 const photoCacheKey = () => `edgStudioPhotos:${uid || "local"}`;
@@ -70,14 +70,6 @@ function authMessage(error) {
   return map[error?.code] || `Erreur : ${error?.message || error?.code || "inconnue"}`;
 }
 
-$("#authToggle")?.addEventListener("click", () => {
-  isSignup = !isSignup;
-  $("#authTitle").textContent = isSignup ? "Créer un compte EDG Studio" : "Connexion à EDG Studio";
-  $("#authSubmit").textContent = isSignup ? "Créer mon compte" : "Se connecter";
-  $("#authToggle").textContent = isSignup ? "J'ai déjà un compte" : "Créer un compte";
-  $("#authPassword").autocomplete = isSignup ? "new-password" : "current-password";
-  showAuthError("");
-});
 $("#authForm")?.addEventListener("submit", async event => {
   event.preventDefault();
   const button = $("#authSubmit");
@@ -86,8 +78,7 @@ $("#authForm")?.addEventListener("submit", async event => {
   try {
     const email = $("#authEmail").value.trim();
     const password = $("#authPassword").value;
-    if (isSignup) await createUserWithEmailAndPassword(auth, email, password);
-    else await signInWithEmailAndPassword(auth, email, password);
+    await signInWithEmailAndPassword(auth, email, password);
   } catch (error) { showAuthError(authMessage(error)); }
   finally { button.disabled = false; }
 });
@@ -159,10 +150,15 @@ function render() {
   artboard.style.setProperty("--photo", data.photo ? `url("${data.photo}")` : "none");
   artboard.style.setProperty("--photo-opacity", data.photo ? ".24" : "0");
   artboard.style.setProperty("--photo-size", data.photoFit === "contain" ? "contain" : data.photoFit === "stretch" ? "100% 100%" : `${Math.max(100, Number(data.photoZoom)||100)}%`);
-  artboard.style.setProperty("--photo-position", data.photoPosition || "center");
+  artboard.style.setProperty("--photo-position", `${data.photoX ?? 50}% ${data.photoY ?? 50}%`);
+  artboard.style.setProperty("--photo-opacity", data.photo ? String((data.photoOpacity ?? 24)/100) : "0");
   if ($("#photoFit")) $("#photoFit").value = data.photoFit || "cover";
   if ($("#photoPosition")) $("#photoPosition").value = data.photoPosition || "center";
   if ($("#photoZoom")) $("#photoZoom").value = data.photoZoom || 100;
+  if ($("#photoX")) $("#photoX").value = data.photoX ?? 50;
+  if ($("#photoY")) $("#photoY").value = data.photoY ?? 50;
+  if ($("#photoOpacity")) $("#photoOpacity").value = data.photoOpacity ?? 24;
+  if ($("#photoRotation")) $("#photoRotation").value = data.photoRotation ?? 0;
   $("#kicker").textContent = data.kicker || "";
   $("#pageNo").textContent = `${current + 1}/${pages.length}`;
   $("#artTitle").textContent = data.title || "";
@@ -440,10 +436,11 @@ async function canvasForPage(data, index) {
         if (fit === "stretch") { dw = width; dh = height; }
         else if (fit === "contain") { const scale = Math.min(width/image.width, height/image.height); dw=image.width*scale; dh=image.height*scale; }
         else { const scale = Math.max(width/image.width, height/image.height) * zoom; dw=image.width*scale; dh=image.height*scale; }
-        const horizontal = pos.includes("left") ? 0 : pos.includes("right") ? 1 : .5;
-        const vertical = pos.includes("top") ? 0 : pos.includes("bottom") ? 1 : .5;
+        const horizontal = (Number(data.photoX ?? 50))/100;
+        const vertical = (Number(data.photoY ?? 50))/100;
         dx = (width-dw)*horizontal; dy = (height-dh)*vertical;
-        context.globalAlpha = .24; context.drawImage(image, dx, dy, dw, dh); context.globalAlpha = 1; paint(); resolve();
+        context.save(); context.globalAlpha = Math.max(.05,Math.min(1,Number(data.photoOpacity ?? 24)/100));
+        context.translate(width/2,height/2); context.rotate((Number(data.photoRotation)||0)*Math.PI/180); context.drawImage(image, dx-width/2, dy-height/2, dw, dh); context.restore(); paint(); resolve();
       };
       image.onerror = () => { paint(); resolve(); }; image.src = data.photo;
     });
@@ -514,3 +511,19 @@ onAuthStateChanged(auth, async user => {
   }
 });
 render(); renderPlans(); renderCalendar();
+
+
+// Module Doléances : rapport structuré par gabarit, sans génération IA.
+const dolFields = ["dolDate","dolSubject","dolCategory","dolSource","dolPlace","dolNeed","dolContext","dolImpact","dolProposal","dolPriority","dolFollowup","dolNotes"];
+const dolStoreKey = "edgStudioDoleances:v1";
+const dolVal = id => document.getElementById(id)?.value?.trim() || "Non renseigné";
+function reportText(d){return ["RAPPORT DE DOLÉANCE", "", `Date de réception : ${d.dolDate||"Non renseignée"}`, `Objet : ${d.dolSubject||"Non renseigné"}`, `Thématique : ${d.dolCategory||"Non renseignée"}`, `Origine : ${d.dolSource||"Non renseignée"}`, `Lieu concerné : ${d.dolPlace||"Non renseigné"}`, `Priorité déclarée : ${d.dolPriority||"À étudier"}`, "", "1. DEMANDE EXPRIMÉE", d.dolNeed||"Non renseigné", "", "2. CONTEXTE ET CONSTATS", d.dolContext||"Non renseigné", "", "3. PERSONNES CONCERNÉES ET CONSÉQUENCES", d.dolImpact||"Non renseigné", "", "4. PISTES ET PROPOSITIONS", d.dolProposal||"Non renseigné", "", "5. SUITE ENVISAGÉE", d.dolFollowup||"Non renseigné", "", "6. NOTES COMPLÉMENTAIRES", d.dolNotes||"Non renseigné", "", "Document de synthèse établi à partir des informations saisies. Les éléments doivent être vérifiés avant toute transmission."].join("\n");}
+function readDol(){return Object.fromEntries(dolFields.map(id=>[id,$("#"+id)?.value||""]));}
+function generateDol(){const d=readDol();const body=reportText(d);const esc=v=>String(v||"Non renseigné").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])).replace(/\n/g,"<br>");const sections=[["Demande exprimée",d.dolNeed],["Contexte et constats",d.dolContext],["Personnes concernées / conséquences",d.dolImpact],["Pistes et propositions",d.dolProposal],["Suite envisagée",d.dolFollowup],["Notes complémentaires",d.dolNotes]];$("#reportPreview").innerHTML=`<h3>Rapport de doléance</h3><p><b>${esc(d.dolSubject)}</b></p><p><b>Date :</b> ${esc(d.dolDate)} · <b>Thématique :</b> ${esc(d.dolCategory)} · <b>Priorité :</b> ${esc(d.dolPriority)}</p><p><b>Origine :</b> ${esc(d.dolSource)}<br><b>Lieu :</b> ${esc(d.dolPlace)}</p>${sections.map(([t,v],i)=>`<h4>${i+1}. ${t}</h4><p>${esc(v)}</p>`).join("")}<p class="report-disclaimer">Synthèse générée automatiquement à partir des informations saisies. Vérifier les faits et les formulations avant diffusion.</p>`;window.currentDolReport=body;$("#reportState").textContent="Rapport généré";$("#downloadReport").disabled=false;$("#printReport").disabled=false;return {d,body};}
+function listDol(){const host=$("#doleanceList");if(!host)return;let items=[];try{items=JSON.parse(localStorage.getItem(dolStoreKey)||"[]")}catch{}host.innerHTML=items.length?"":"<p class=\"hint\">Aucune fiche enregistrée.</p>";items.forEach((it,i)=>{const row=document.createElement("div");row.className="doleance-row";const label=document.createElement("b");label.textContent=it.data.dolSubject||"Sans objet";const date=document.createElement("small");date.textContent=`${it.data.dolDate||"Date inconnue"} · ${it.data.dolCategory||"Autre"}`;const open=document.createElement("button");open.className="outline";open.textContent="Ouvrir";open.onclick=()=>{dolFields.forEach(id=>{if($("#"+id))$("#"+id).value=it.data[id]||""});generateDol()};const del=document.createElement("button");del.className="outline";del.textContent="Supprimer";del.onclick=()=>{items.splice(i,1);localStorage.setItem(dolStoreKey,JSON.stringify(items));listDol()};row.append(label,date,open,del);host.append(row)});}
+$("#generateReport")?.addEventListener("click",generateDol);
+$("#saveDoleance")?.addEventListener("click",()=>{const {d}=generateDol();if(d.dolSubject===""&&d.dolNeed==="")return alert("Renseigne au moins l'objet ou la demande.");let items=[];try{items=JSON.parse(localStorage.getItem(dolStoreKey)||"[]")}catch{}items.unshift({savedAt:new Date().toISOString(),data:d});try{localStorage.setItem(dolStoreKey,JSON.stringify(items));listDol();alert("Fiche enregistrée sur cet appareil.")}catch{alert("Stockage local saturé. Exporte ou supprime des fiches.")}});
+$("#resetDoleance")?.addEventListener("click",()=>{dolFields.forEach(id=>{const el=$("#"+id);if(el)el.value=""});$("#dolDate").value=new Date().toISOString().slice(0,10);$("#reportPreview").innerHTML="<h3>Rapport de doléance</h3><p>Complète les champs puis génère le rapport.</p>";$("#reportState").textContent="En attente de génération";$("#downloadReport").disabled=true;$("#printReport").disabled=true});
+$("#downloadReport")?.addEventListener("click",()=>{if(!window.currentDolReport)return;const blob=new Blob([window.currentDolReport],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="rapport-doleance.txt";a.click();URL.revokeObjectURL(a.href)});
+$("#printReport")?.addEventListener("click",()=>{if(!window.currentDolReport)return;const w=window.open("","_blank");if(!w)return alert("Autorise les fenêtres contextuelles pour imprimer le rapport.");w.document.write(`<html lang="fr"><meta charset="utf-8"><title>Rapport de doléance</title><style>body{font:14px Arial;max-width:850px;margin:40px auto;line-height:1.55}h1{font-size:24px}pre{white-space:pre-wrap;font:14px Arial}</style><h1>EDG Studio · Rapport de doléance</h1><pre>${window.currentDolReport.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</pre></html>`);w.document.close();w.print()});
+if($("#dolDate"))$("#dolDate").value=new Date().toISOString().slice(0,10);listDol();

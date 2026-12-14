@@ -16,12 +16,11 @@
   <label for="authEmail">Adresse e-mail</label><input id="authEmail" type="email" autocomplete="email" required>
   <label for="authPassword">Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required>
   <button id="authSubmit" class="btn dark full" type="submit">Se connecter</button>
-  <button id="authToggle" class="auth-toggle" type="button">Créer un compte</button>
   <p id="authError" class="auth-error" role="alert"></p>
  </form>
 </div>
 <header class="top"><a class="brand"><span class="mark">EDG</span><span>STUDIO<small>ATELIER DE COMMUNICATION</small></span></a><div class="topright"><span id="cloudState">Connexion…</span><button id="logoutBtn" class="outline">Déconnexion</button><button id="exportAll" class="btn dark">Exporter le carrousel</button></div></header>
-<nav class="nav"><a class="active" href="#create">Créer</a><a href="#library">Modèles</a><a href="#brand">Charte graphique</a><a href="#projects">Mes projets</a><a href="#schedule">Calendrier</a></nav>
+<nav class="nav"><a class="active" href="#create">Créer</a><a href="#library">Modèles</a><a href="#brand">Charte graphique</a><a href="#projects">Mes projets</a><a href="#schedule">Calendrier</a><a href="#doleances">Doléances & rapports</a></nav>
 <main>
 <section class="intro"><div><p class="eyebrow">ESPACE CRÉATIF · VERSION 02</p><h1>Vos idées prennent<br><i>forme.</i></h1><p>Un atelier pour concevoir des publications, carrousels et supports de communication avec une identité cohérente.</p></div><div class="intro-meta"><span>01 — CONCEVOIR</span><span>02 — PERSONNALISER</span><span>03 — EXPORTER</span></div></section>
 <section id="create" class="editor-shell">
@@ -64,7 +63,7 @@
 <div id="photoControls" class="photo-controls">
 <label for="photoFit">Ajustement de l'image</label><select id="photoFit"><option value="cover">Remplir le cadre (recadrer)</option><option value="contain">Afficher toute l'image</option><option value="stretch">Étirer sur le cadre</option></select>
 <label for="photoPosition">Position de l'image</label><select id="photoPosition"><option value="center">Centrée</option><option value="top">En haut</option><option value="bottom">En bas</option><option value="left">À gauche</option><option value="right">À droite</option><option value="top-left">En haut à gauche</option><option value="top-right">En haut à droite</option><option value="bottom-left">En bas à gauche</option><option value="bottom-right">En bas à droite</option></select>
-<label for="photoZoom">Zoom de l'image</label><input id="photoZoom" type="range" min="100" max="250" value="100" step="5"><p class="hint">Choisissez le cadrage sans modifier votre fichier d'origine.</p>
+<label for="photoZoom">Zoom de l'image</label><input id="photoZoom" type="range" min="100" max="300" value="100" step="5"><label for="photoX">Déplacement horizontal</label><input id="photoX" type="range" min="0" max="100" value="50"><label for="photoY">Déplacement vertical</label><input id="photoY" type="range" min="0" max="100" value="50"><label for="photoOpacity">Opacité</label><input id="photoOpacity" type="range" min="5" max="100" value="24"><label for="photoRotation">Rotation</label><input id="photoRotation" type="range" min="-180" max="180" value="0"><p class="hint">Vous pouvez aussi faire glisser directement la photo dans le visuel. Le cadrage reste indépendant du fichier original.</p>
 </div><button id="removePhoto" class="outline">Retirer la photo</button>
 </div>
 <div class="tabpane" id="pane-stickers">
@@ -93,6 +92,30 @@
 <div><label for="planTitle">Nom de la publication</label><input id="planTitle" placeholder="Ex. Retour sur l'action citoyenne"></div>
 <button id="savePlan" class="btn dark">Ajouter au calendrier</button>
 </div><h3>Publications prévues</h3><div id="plannedList" class="planned-list"><p class="hint">Aucune publication planifiée pour le moment.</p></div><p id="reminderStatus" class="hint" aria-live="polite">Les rappels du navigateur sont désactivés.</p>
+</section>
+
+<section id="doleances" class="below doleances">
+ <p class="eyebrow">ESPACE DE SUIVI · EXPRESSION DES BESOINS</p><h2>Doléances & rapports.</h2>
+ <p>Rassemble les demandes reçues, les difficultés signalées et les propositions. Le rapport est structuré automatiquement à partir de tes réponses, sans IA.</p>
+ <div class="doleance-grid">
+  <div class="doleance-form">
+   <label for="dolDate">Date de réception</label><input id="dolDate" type="date">
+   <label for="dolSubject">Objet de la demande</label><input id="dolSubject" placeholder="Ex. Amélioration des espaces publics">
+   <label for="dolCategory">Thématique</label><select id="dolCategory"><option>Cadre de vie</option><option>Environnement</option><option>Mobilité et transports</option><option>Éducation et jeunesse</option><option>Sport et loisirs</option><option>Culture</option><option>Solidarité</option><option>Vie citoyenne</option><option>Autre</option></select>
+   <label for="dolSource">Origine de la demande</label><input id="dolSource" placeholder="Habitant, association, groupe, rencontre…">
+   <label for="dolPlace">Lieu concerné</label><input id="dolPlace" placeholder="Quartier, rue, établissement…">
+   <label for="dolNeed">Demande exprimée</label><textarea id="dolNeed" rows="4" placeholder="Décris précisément ce qui est demandé…"></textarea>
+   <label for="dolContext">Contexte et constats</label><textarea id="dolContext" rows="4" placeholder="Éléments observés, situation actuelle, circonstances…"></textarea>
+   <label for="dolImpact">Personnes concernées / conséquences</label><textarea id="dolImpact" rows="3" placeholder="Public concerné et effets constatés…"></textarea>
+   <label for="dolProposal">Pistes ou propositions évoquées</label><textarea id="dolProposal" rows="3" placeholder="Solutions proposées, idées, améliorations…"></textarea>
+   <label for="dolPriority">Niveau de priorité</label><select id="dolPriority"><option>À étudier</option><option>Faible</option><option>Normale</option><option>Élevée</option><option>Urgente</option></select>
+   <label for="dolFollowup">Suite envisagée / interlocuteur à solliciter</label><textarea id="dolFollowup" rows="3" placeholder="Service, organisme, élu, association… et prochaine étape"></textarea>
+   <label for="dolNotes">Notes complémentaires</label><textarea id="dolNotes" rows="3" placeholder="Informations utiles supplémentaires…"></textarea>
+   <div class="doleance-actions"><button id="generateReport" class="btn dark" type="button">Générer le rapport</button><button id="saveDoleance" class="outline" type="button">Enregistrer la fiche</button><button id="resetDoleance" class="outline" type="button">Nouvelle fiche</button></div>
+  </div>
+  <div class="report-panel"><div class="report-head"><b>APERÇU DU RAPPORT</b><span id="reportState">En attente de génération</span></div><article id="reportPreview" class="report-preview"><h3>Rapport de doléance</h3><p>Complète les champs puis sélectionne « Générer le rapport ».</p></article><div class="doleance-actions"><button id="downloadReport" class="btn primary" type="button" disabled>Télécharger en .txt</button><button id="printReport" class="outline" type="button" disabled>Imprimer / PDF</button></div><h3>Fiches enregistrées</h3><div id="doleanceList" class="doleance-list"><p class="hint">Aucune fiche enregistrée.</p></div></div>
+ </div>
+ <p class="hint">Les fiches sont conservées dans le navigateur de cet appareil. Évite d'y inscrire des données personnelles sensibles ou des informations confidentielles sur des tiers.</p>
 </section>
 <footer>EDG STUDIO <span>Créer avec cohérence. Communiquer avec impact.</span></footer>
 </main>
