@@ -1,47 +1,70 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173D35">
-  <meta name="description" content="EDG Studio — organiser et préparer ses contenus de communication.">
-  <title>EDG Studio</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EDG Studio — Atelier graphique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">EDG</span><span>STUDIO<small>COMMUNICATION WORKSPACE</small></span></a><span class="top-note">Créer · Organiser · Publier</span></header>
-  <main>
-    <section id="authView" class="auth-layout">
-      <div class="intro"><p class="eyebrow">ESPACE DE COMMUNICATION</p><h1>Donner de la forme<br>à vos <em>engagements.</em></h1><p class="lead">Un espace simple pour préparer vos publications, organiser vos idées et garder une identité visuelle cohérente.</p><div class="intro-points"><span>01 — Vos contenus</span><span>02 — Votre calendrier</span><span>03 — Votre identité</span></div></div>
-      <div class="panel auth-panel"><p class="eyebrow">VOTRE ESPACE</p><h2>Connexion</h2><p class="muted">Connectez-vous pour retrouver vos contenus.</p><form id="loginForm"><label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="email" required placeholder="nom@exemple.fr"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="6 caractères minimum"><button class="primary full" type="submit">Se connecter</button></form><button id="signupBtn" class="text-button">Créer un compte</button><p id="feedback" class="feedback" role="status"></p></div>
-    </section>
-    <section id="appView" hidden>
-      <div class="welcome-row"><div><p class="eyebrow">TABLEAU DE BORD</p><h1>Votre studio<span class="dot">.</span></h1><p class="muted">Préparez vos prochaines prises de parole.</p></div><div class="account"><span id="userEmail"></span><button id="logoutBtn" class="secondary">Déconnexion</button></div></div>
-      <div class="stats"><div class="stat"><strong id="postCount">0</strong><span>contenus enregistrés</span></div><div class="stat"><strong>01</strong><span>espace personnel</span></div><div class="stat"><strong>100%</strong><span>maîtrise manuelle</span></div></div>
-      <div class="workspace">
-        <section class="panel editor"><div class="section-head"><div><p class="eyebrow">ATELIER ÉDITORIAL</p><h2>Préparer un contenu</h2></div><span class="step">01 / CRÉATION</span></div>
-          <form id="postForm">
-            <label for="title">Titre du contenu</label><input name="title" id="title" required placeholder="Ex. Une action concrète pour le littoral">
-            <div class="two-col"><div><label for="format">Format</label><select name="format" id="format"><option>Publication</option><option>Carrousel</option><option>Story</option><option>Reel</option></select></div><div><label for="pillar">Thématique</label><select name="pillar" id="pillar"><option>Environnement</option><option>Engagement citoyen</option><option>CMJ</option><option>Projets</option><option>Vie du lycée</option><option>Trophée NSI</option></select></div></div>
-            <label for="brief">Idée / informations à transmettre</label><textarea name="brief" id="brief" rows="3" placeholder="Les informations essentielles, le contexte, les personnes à remercier…"></textarea>
-            <label for="caption">Légende</label><textarea name="caption" id="caption" rows="4" placeholder="Rédigez votre texte…"></textarea><button type="button" id="captionHelper" class="text-button">Insérer une trame de légende</button>
-            <label for="hashtags">Hashtags</label><input name="hashtags" id="hashtags" placeholder="#engagement #environnement">
-            <div class="two-col"><div><label for="date">Date prévue</label><input type="date" name="date" id="date"></div><div><label for="time">Heure</label><input type="time" name="time" id="time"></div></div>
-            <label for="status">État</label><select name="status" id="status"><option>À préparer</option><option>Prêt à publier</option><option>Publié</option></select>
-            <div class="form-actions"><button class="primary" id="saveBtn" type="submit">Enregistrer la publication</button><button class="secondary" id="cancelEdit" type="button">Réinitialiser</button></div>
-          </form>
-        </section>
-        <aside class="side-column"><section class="panel visual-panel"><p class="eyebrow">IDENTITÉ VISUELLE</p><h2>Créer un visuel</h2><p class="muted">Ajoutez une photo et exportez un carré prêt à adapter à votre publication.</p><label for="imageInput">Photo (facultatif)</label><input id="imageInput" type="file" accept="image/*"><small id="imageName" class="muted">Aucune image</small><label for="visualTitle">Titre sur le visuel</label><input id="visualTitle" placeholder="AGIR AUJOURD'HUI"><label for="visualSubtitle">Sous-titre</label><input id="visualSubtitle" placeholder="Engagement • Projets • Environnement"><button id="exportBtn" class="primary full" type="button">Exporter le visuel PNG</button></section>
-        <section class="palette panel"><p class="eyebrow">CHARTE GRAPHIQUE</p><h2>Une identité cohérente</h2><div class="swatches"><span style="background:#173D35"></span><span style="background:#E7EFE8"></span><span style="background:#F5F2E9"></span><span style="background:#E7B94F"></span><span style="background:#243746"></span></div><p class="muted">Vert profond · Sauge · Ivoire · Jaune solaire · Bleu ardoise</p></section></aside>
-      </div>
-      <section class="panel library"><div class="section-head"><div><p class="eyebrow">VOTRE PROGRAMMATION</p><h2>Contenus enregistrés</h2></div><span class="step">02 / SUIVI</span></div><div id="postsList" class="posts-grid"></div><p id="emptyState" class="empty">Aucun contenu pour le moment. Votre première publication apparaîtra ici.</p></section>
-      <p id="feedback" class="feedback" role="status"></p>
-      <footer>EDG STUDIO <span>Un outil de préparation — publication manuelle sur vos réseaux.</span></footer>
-    </section>
-  </main>
-  <script type="module" src="app.js"></script>
-</body>
-</html>
+<header class="top"><a class="brand"><span class="mark">EDG</span><span>STUDIO<small>ATELIER DE COMMUNICATION</small></span></a><div class="topright"><span id="saveState">Projet local</span><button id="exportAll" class="btn dark">Exporter le carrousel</button></div></header>
+<nav class="nav"><a class="active" href="#create">Créer</a><a href="#library">Modèles</a><a href="#brand">Charte graphique</a><a href="#schedule">Calendrier</a></nav>
+<main>
+<section class="intro"><div><p class="eyebrow">ESPACE CRÉATIF · VERSION 02</p><h1>Vos idées prennent<br><i>forme.</i></h1><p>Un atelier pour concevoir des publications, carrousels et supports de communication avec une identité cohérente.</p></div><div class="intro-meta"><span>01 — CONCEVOIR</span><span>02 — PERSONNALISER</span><span>03 — EXPORTER</span></div></section>
+<section id="create" class="editor-shell">
+<div class="left">
+<div class="format-row"><button class="format selected" data-format="social"><b>Réseaux sociaux</b><small>Post · Carrousel · Story</small></button><button class="format" data-format="flyer"><b>Flyer</b><small>A6 · A5 · A4</small></button><button class="format" data-format="slide"><b>Diapo</b><small>Présentation 16:9</small></button><button class="format" data-format="text"><b>Document</b><small>Communiqué · Article</small></button></div>
+<div class="mode-row"><button class="mode selected" data-mode="single">Une seule page</button><button class="mode" data-mode="carousel">Carrousel multipage</button></div>
+<div class="starter"><b>Commencer avec :</b><button data-template="explain">Sujet expliqué</button><button data-template="event">Événement</button><button data-template="action">Action</button><button data-template="quote">Citation</button><button data-template="free">Page libre</button></div>
+<div class="canvas-wrap"><div id="artboard" class="artboard theme-blue">
+<div class="art-top"><span id="kicker">// ENGAGEMENT</span><span id="pageNo">1/1</span></div>
+<div class="art-content"><div id="artTitle" class="art-title">AGIR<br>ENSEMBLE.</div><div id="artSubtitle" class="art-subtitle">Des initiatives concrètes pour demain.</div></div>
+<div id="artShape" class="shape"></div><div id="artSticker" class="art-sticker">✳</div>
+<div class="art-bottom"><span id="artFooter">EDG · ENGAGEMENT & INITIATIVES</span><span>GLISSEZ →</span></div>
+</div></div>
+<div class="page-controls"><button id="prevPage" class="round">‹</button><span id="pageCounter">Page 1 sur 1</span><button id="nextPage" class="round">›</button></div>
+<div id="thumbs" class="thumbs"></div>
+<div class="page-actions"><button id="duplicatePage">Dupliquer</button><button id="moveLeft">◂ Déplacer</button><button id="moveRight">Déplacer ▸</button><button id="addPage" class="dark">+ Ajouter une page</button><button id="deletePage" class="delete">Supprimer</button></div>
+</div>
+<aside class="right">
+<div class="tabs"><button class="tab active" data-tab="text">Texte</button><button class="tab" data-tab="style">Style</button><button class="tab" data-tab="stickers">Éléments</button><button class="tab" data-tab="publish">Exporter</button></div>
+<div class="tabpane active" id="pane-text">
+<label>Type de page</label><div class="chips" id="pageTypes"><button class="chip active" data-type="Couverture">Couverture</button><button class="chip" data-type="Contenu">Contenu</button><button class="chip" data-type="Chiffre clé">Chiffre clé</button><button class="chip" data-type="Citation">Citation</button><button class="chip" data-type="Liste">Liste</button><button class="chip" data-type="Question">Question / réponse</button><button class="chip" data-type="Appel">Appel à l'action</button></div>
+<label for="kickerInput">Petit bandeau</label><input id="kickerInput" value="ENGAGEMENT CITOYEN">
+<label for="titleInput">Titre</label><textarea id="titleInput" rows="3">Agir ensemble.</textarea>
+<label for="subtitleInput">Sous-titre</label><textarea id="subtitleInput" rows="3">Des initiatives concrètes pour demain.</textarea>
+<label for="footerInput">Signature</label><input id="footerInput" value="EDG · ENGAGEMENT & INITIATIVES">
+<label for="fontSelect">Typographie</label><select id="fontSelect"><option value="condensed">Barlow Condensed — impact</option><option value="space">Space Grotesk — moderne</option><option value="serif">Playfair Display — éditorial</option><option value="sans">DM Sans — sobre</option></select>
+</div>
+<div class="tabpane" id="pane-style">
+<label>Univers graphique</label><div class="style-grid">
+<button class="style-choice chosen" data-style="republic"><span class="swatch rep"></span><b>Républicain</b><small>Bleu · blanc · rouge</small></button>
+<button class="style-choice" data-style="nature"><span class="swatch nat"></span><b>Environnement</b><small>Vert · sauge · ivoire</small></button>
+<button class="style-choice" data-style="editorial"><span class="swatch edi"></span><b>Éditorial</b><small>Noir · blanc · rouge</small></button>
+<button class="style-choice" data-style="impact"><span class="swatch imp"></span><b>Impact</b><small>Contrastes et aplats</small></button>
+</div>
+<label>Composition</label><div class="chips" id="layouts"><button class="chip active" data-layout="bands">Bandes typographiques</button><button class="chip" data-layout="split">Éditorial décalé</button><button class="chip" data-layout="center">Centré</button><button class="chip" data-layout="poster">Affiche impact</button></div>
+<label>Fond</label><div class="chips" id="backgrounds"><button class="chip active" data-bg="solid">Uni</button><button class="chip" data-bg="circle">Cercle</button><button class="chip" data-bg="lines">Lignes</button><button class="chip" data-bg="grid">Grille</button></div>
+<label for="accentSelect">Couleur d'accent</label><select id="accentSelect"><option value="auto">Automatique selon le thème</option><option value="red">Rouge</option><option value="green">Vert</option><option value="blue">Bleu</option><option value="yellow">Jaune</option></select>
+<label for="photoInput">Photo de fond</label><input type="file" id="photoInput" accept="image/*"><button id="removePhoto" class="outline">Retirer la photo</button>
+</div>
+<div class="tabpane" id="pane-stickers">
+<label>Éléments à ajouter</label><div class="chips"><button class="chip" data-sticker="✳">Étoile</button><button class="chip" data-sticker="↗">Flèche</button><button class="chip" data-sticker="●">Point</button><button class="chip" data-sticker="＋">Plus</button><button class="chip" data-sticker="!">Alerte</button><button class="chip" data-sticker="🌿">Feuille</button></div>
+<label for="stickerText">Texte de l'élément</label><input id="stickerText" placeholder="Ex. Ensemble, agissons">
+<p class="hint">Les éléments décoratifs restent modifiables page par page.</p>
+</div>
+<div class="tabpane" id="pane-publish">
+<div class="checkline"><span>Contrôle de la charte</span><strong id="brandCheck">✓ Conforme</strong></div><p class="hint">Prévisualisez chaque page avant export. Les publications sur les réseaux restent manuelles.</p>
+<label for="captionInput">Légende de publication</label><textarea id="captionInput" rows="6" placeholder="Rédigez votre légende et vos hashtags…"></textarea><button id="copyCaption" class="outline">Copier la légende</button>
+<label for="exportFormat">Format d'export</label><select id="exportFormat"><option value="png">PNG — qualité maximale</option><option value="jpeg">JPEG</option></select>
+<button id="exportCurrent" class="btn dark full">Exporter cette page</button><button id="exportAll2" class="btn primary full">Exporter toutes les pages</button>
+</div>
+</aside>
+</section>
+<section id="library" class="below"><p class="eyebrow">BIBLIOTHÈQUE CRÉATIVE</p><h2>Des bases pour démarrer.</h2><p>Choisissez une intention, puis personnalisez le texte, la composition et les couleurs.</p></section>
+<section id="brand" class="below brand-guide"><p class="eyebrow">IDENTITÉ VISUELLE</p><h2>Une charte, plusieurs expressions.</h2><div class="palette"><span>#173B67</span><span>#FFFFFF</span><span>#C83D49</span><span>#24734F</span><span>#EAF0F6</span></div></section>
+<footer>EDG STUDIO <span>Créer avec cohérence. Communiquer avec impact.</span></footer>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
