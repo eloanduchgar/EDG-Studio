@@ -1,0 +1,18 @@
+EDG STUDIO — INSTALLATION FIREBASE (SANS FIREBASE STORAGE)
+
+Projet configuré : edg-studio-6deaf
+
+ÉTAPES
+1. Authentication > Sign-in method : activer Adresse e-mail / Mot de passe.
+2. Authentication > Settings > Authorized domains : ajouter le domaine exact de l'hébergement.
+3. Firestore Database : créer la base de données puis publier firestore.rules dans l'onglet Règles.
+4. Déployer index.html, style.css et app.js ensemble.
+5. AUCUNE activation de Firebase Storage et aucun fichier storage.rules ne sont nécessaires.
+
+PHOTOS
+Les photos sont conservées dans le navigateur (stockage local), pas dans le cloud. Elles restent sur le même navigateur et le même appareil. Pour les utiliser ailleurs, réimportez-les sur l'autre appareil.
+
+TEST
+Créer un compte, modifier un titre, attendre « Enregistré dans Firebase », recharger et vérifier la restauration. Tester également l'import photo, l'historique, la bibliothèque de projets et les exports PNG/JPEG/ZIP.
+
+En cas d'erreur API key, recopier ensemble tous les champs de configuration depuis la même application Web Firebase.

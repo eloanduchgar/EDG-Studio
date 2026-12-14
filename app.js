@@ -1,14 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js";
 
 // Configuration issue: all fields must come from the same Firebase Web app.
 const firebaseConfig = {
   apiKey: "AIzaSyBfLNLuEfeb3e9MOg1q0PSR-9_G7pbv5CM",
   authDomain: "edg-studio-6deaf.firebaseapp.com",
   projectId: "edg-studio-6deaf",
-  storageBucket: "edg-studio-6deaf.firebasestorage.app",
   messagingSenderId: "943540013148",
   appId: "1:943540013148:web:4fdd35880f685f01123e99"
 };
@@ -16,7 +14,6 @@ const firebaseConfig = {
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
-const storage = getStorage(firebaseApp);
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 
@@ -24,7 +21,12 @@ const themes = {
   republic: { cls: "theme-blue", accent: "#c83d49", bg: "#ffffff" },
   nature: { cls: "theme-nature", accent: "#24734f", bg: "#e8f0e9" },
   editorial: { cls: "theme-editorial", accent: "#c83d49", bg: "#ffffff" },
-  impact: { cls: "theme-impact", accent: "#c83d49", bg: "#173b67" }
+  impact: { cls: "theme-impact", accent: "#c83d49", bg: "#173b67" },
+  minimal: { cls: "theme-minimal", accent: "#b28b62", bg: "#f2eee7" },
+  mediterranean: { cls: "theme-mediterranean", accent: "#1686a3", bg: "#f8f4e9" },
+  lavender: { cls: "theme-lavender", accent: "#8054a2", bg: "#f1eafa" },
+  terracotta: { cls: "theme-terracotta", accent: "#bd6045", bg: "#f6e8df" },
+  mono: { cls: "theme-mono", accent: "#222222", bg: "#f4f4f2" }
 };
 const defaultPage = () => ({
   kicker: "ENGAGEMENT CITOYEN", title: "Agir\nensemble.",
@@ -36,6 +38,12 @@ let pages = [defaultPage()], current = 0, mode = "single", format = "social";
 let plans = [], uid = null, saveTimer = null, isSignup = false;
 let monthCursor = new Date(), selectedCalendarDate = "", reminderInterval = null;
 const workspaceRef = () => doc(db, "users", uid, "workspace", "main");
+const photoCacheKey = () => `edgStudioPhotos:${uid || "local"}`;
+const projectCacheKey = () => `edgStudioProjects:${uid || "local"}`;
+let undoStack = [], redoStack = [], restoringHistory = false;
+function rememberHistory() { if (restoringHistory) return; undoStack.push(JSON.stringify({ pages, current, mode, format })); if (undoStack.length > 40) undoStack.shift(); redoStack = []; updateHistoryButtons(); }
+function updateHistoryButtons() { const u=document.querySelector("#undoBtn"), r=document.querySelector("#redoBtn"); if(u)u.disabled=!undoStack.length; if(r)r.disabled=!redoStack.length; }
+function restoreSnapshot(raw) { if(!raw)return; restoringHistory=true; const d=JSON.parse(raw); pages=d.pages||[defaultPage()]; current=Math.min(d.current||0,pages.length-1); mode=d.mode||"single"; format=d.format||"social"; syncFormatControls();syncModeControls();render();restoringHistory=false;updateHistoryButtons();scheduleSave(); }
 const page = () => pages[current];
 const safeText = value => String(value ?? "");
 
@@ -57,7 +65,6 @@ function authMessage(error) {
     "auth/operation-not-allowed": "Activez la connexion par e-mail et mot de passe dans Firebase Authentication.",
     "auth/unauthorized-domain": "Ajoutez le domaine du site dans Authentication > Paramètres > Domaines autorisés.",
     "permission-denied": "Accès refusé par Firestore : vérifiez les règles publiées.",
-    "storage/unauthorized": "Envoi refusé par Firebase Storage : vérifiez les règles Storage."
   };
   if (error?.code?.includes("api-key-not-valid")) return "Firebase refuse la clé API. Vérifiez la clé et l'application Web dans la même configuration Firebase.";
   return map[error?.code] || `Erreur : ${error?.message || error?.code || "inconnue"}`;
@@ -93,12 +100,17 @@ async function loadCloud() {
     const snapshot = await getDoc(workspaceRef());
     if (snapshot.exists()) {
       const data = snapshot.data();
-      if (Array.isArray(data.pages) && data.pages.length) pages = data.pages;
+      if (Array.isArray(data.pages) && data.pages.length) {
+        let cached=[]; try { cached=JSON.parse(localStorage.getItem(photoCacheKey())||"[]"); } catch {}
+        pages = data.pages.map((item,index)=>({...item,photo:cached[index]||""}));
+      }
       if (Array.isArray(data.plans)) plans = data.plans;
       if (data.mode) mode = data.mode;
       if (data.format) format = data.format;
       if ($("#captionInput")) $("#captionInput").value = data.caption || "";
       if ($("#hashtagsInput")) $("#hashtagsInput").value = data.hashtags || "";
+      if ($("#instagramHandle")) $("#instagramHandle").value = data.instagramHandle || "";
+      if ($("#facebookHandle")) $("#facebookHandle").value = data.facebookHandle || "";
       if (data.monthCursor) monthCursor = new Date(data.monthCursor);
     } else await saveCloud();
     syncFormatControls(); syncModeControls(); render(); renderPlans(); renderCalendar();
@@ -118,9 +130,10 @@ function scheduleSave() {
 async function saveCloud() {
   if (!uid) return;
   try {
+    try { localStorage.setItem(photoCacheKey(), JSON.stringify(pages.map(item=>item.photo||""))); } catch {}
     await setDoc(workspaceRef(), {
-      pages, plans, caption: $("#captionInput")?.value || "",
-      hashtags: $("#hashtagsInput")?.value || "", mode, format,
+      pages: pages.map(({photo, ...item})=>item), plans, caption: $("#captionInput")?.value || "",
+      hashtags: $("#hashtagsInput")?.value || "", instagramHandle: $("#instagramHandle")?.value || "", facebookHandle: $("#facebookHandle")?.value || "", mode, format,
       monthCursor: monthCursor.toISOString(), updatedAt: serverTimestamp()
     }, { merge: true });
     setCloudStatus("Enregistré dans Firebase");
@@ -132,7 +145,7 @@ async function saveCloud() {
 function syncFormatControls() { $$(".format").forEach(button => button.classList.toggle("selected", button.dataset.format === format)); }
 function syncModeControls() { $$(".mode").forEach(button => button.classList.toggle("selected", button.dataset.mode === mode)); }
 function formatRatio() {
-  return ({ social: "4 / 5", square: "1 / 1", story: "9 / 16", flyer: "0.707 / 1", text: "0.707 / 1", slide: "16 / 9" })[format] || "4 / 5";
+  return ({ social: "4 / 5", square: "1 / 1", story: "9 / 16", flyer: "0.707 / 1", text: "0.707 / 1", slide: "16 / 9", fbfeed: "1200 / 630", fbsquare: "1 / 1", fbcover: "1640 / 624", fbevent: "1920 / 1005" })[format] || "4 / 5";
 }
 function render() {
   const data = page();
@@ -141,7 +154,7 @@ function render() {
   const theme = themes[data.theme] || themes.republic;
   artboard.className = `artboard ${theme.cls} layout-${data.layout || "bands"} bg-${data.bg || "solid"}`;
   artboard.style.aspectRatio = formatRatio();
-  artboard.style.maxWidth = format === "slide" ? "720px" : format === "story" ? "380px" : "520px";
+  artboard.style.maxWidth = format === "slide" || format === "fbfeed" || format === "fbevent" || format === "fbcover" ? "720px" : format === "story" ? "380px" : "520px";
   artboard.style.setProperty("--accent", data.customAccent || theme.accent);
   artboard.style.setProperty("--photo", data.photo ? `url("${data.photo}")` : "none");
   artboard.style.setProperty("--photo-opacity", data.photo ? ".24" : "0");
@@ -149,7 +162,8 @@ function render() {
   $("#pageNo").textContent = `${current + 1}/${pages.length}`;
   $("#artTitle").textContent = data.title || "";
   $("#artSubtitle").textContent = data.subtitle || "";
-  $("#artFooter").textContent = data.footer || "";
+  const socialTag = [$("#instagramHandle")?.value ? "@" + $("#instagramHandle").value.replace(/^@/, "") : "", $("#facebookHandle")?.value ? "FB · " + $("#facebookHandle").value : ""].filter(Boolean).join("  ·  ");
+  $("#artFooter").textContent = [data.footer || "", socialTag].filter(Boolean).join("   |   ");
   $("#artSticker").textContent = data.sticker || "";
   $("#artTitle").style.fontFamily = ({ condensed: "'Barlow Condensed'", space: "'Space Grotesk'", serif: "'Playfair Display'", sans: "'DM Sans'" })[data.font || "condensed"];
   $("#pageCounter").textContent = `Page ${current + 1} sur ${pages.length}`;
@@ -170,9 +184,10 @@ function render() {
   $("#brandCheck").textContent = "✓ Charte appliquée";
   scheduleSave();
 }
-function setPageProperty(key, value) { page()[key] = value; render(); }
+function setPageProperty(key, value) { rememberHistory(); page()[key] = value; render(); }
 ["kickerInput", "titleInput", "subtitleInput", "footerInput"].forEach((id, index) => {
   $("#" + id)?.addEventListener("input", event => {
+    rememberHistory();
     page()[["kicker", "title", "subtitle", "footer"][index]] = event.target.value;
     $("#" + ["kicker", "artTitle", "artSubtitle", "artFooter"][index]).textContent = event.target.value;
     scheduleSave();
@@ -204,18 +219,18 @@ $$("[data-template]").forEach(button => button.addEventListener("click", () => {
     free: ["EDG STUDIO", "Votre message\nici.", "Personnalisez cette page librement."]
   };
   const preset = presets[button.dataset.template];
-  if (preset) { Object.assign(page(), { kicker: preset[0], title: preset[1], subtitle: preset[2] }); render(); }
+  if (preset) { rememberHistory(); Object.assign(page(), { kicker: preset[0], title: preset[1], subtitle: preset[2] }); render(); }
 }));
 $("#addPage")?.addEventListener("click", () => { pages.splice(current + 1, 0, { ...page(), title: "Nouvelle\npage", subtitle: "Ajoutez votre contenu.", type: "Contenu", photo: "" }); current++; render(); });
 $("#duplicatePage")?.addEventListener("click", () => { pages.splice(current + 1, 0, { ...page() }); current++; render(); });
 $("#deletePage")?.addEventListener("click", () => {
   if (pages.length === 1) return alert("Un projet doit conserver au moins une page.");
-  pages.splice(current, 1); current = Math.max(0, current - 1); render();
+  rememberHistory(); pages.splice(current, 1); current = Math.max(0, current - 1); render();
 });
 function movePage(delta) {
   const next = current + delta;
   if (next < 0 || next >= pages.length) return;
-  [pages[current], pages[next]] = [pages[next], pages[current]]; current = next; render();
+  rememberHistory(); [pages[current], pages[next]] = [pages[next], pages[current]]; current = next; render();
 }
 $("#moveLeft")?.addEventListener("click", () => movePage(-1));
 $("#moveRight")?.addEventListener("click", () => movePage(1));
@@ -226,26 +241,23 @@ $("#photoInput")?.addEventListener("change", async event => {
   const file = event.target.files?.[0];
   if (!file) return;
   if (!file.type.startsWith("image/")) return alert("Choisissez un fichier image.");
-  if (file.size > 10 * 1024 * 1024) return alert("Image trop volumineuse : 10 Mo maximum.");
-  if (!uid) return alert("Connectez-vous d'abord.");
+  if (file.size > 15 * 1024 * 1024) return alert("Image trop volumineuse : 15 Mo maximum.");
   try {
-    setCloudStatus("Envoi de la photo…");
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `users/${uid}/images/${Date.now()}-${safeName}`;
-    const reference = storageRef(storage, path);
-    await uploadBytes(reference, file, { contentType: file.type });
-    page().photo = await getDownloadURL(reference);
-    render();
-    setCloudStatus("Photo et projet enregistrés");
-  } catch (error) {
-    console.error("Envoi Storage", error);
-    alert(authMessage(error));
-    setCloudStatus("Erreur photo");
-  }
+    rememberHistory();
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas"); canvas.width=Math.round(bitmap.width*scale); canvas.height=Math.round(bitmap.height*scale);
+    canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height); bitmap.close?.();
+    page().photo = canvas.toDataURL("image/jpeg", .82);
+    const cached=pages.map(item=>item.photo||"");
+    try { localStorage.setItem(photoCacheKey(),JSON.stringify(cached)); } catch { alert("Le stockage local est plein. Supprimez quelques photos ou utilisez une image plus légère."); page().photo=""; return; }
+    render(); setCloudStatus("Photo enregistrée sur cet appareil");
+  } catch (error) { console.error("Photo locale",error); alert("Impossible de traiter cette image sur cet appareil."); }
 });
 $("#removePhoto")?.addEventListener("click", () => { page().photo = ""; render(); });
 $("#captionInput")?.addEventListener("input", scheduleSave);
 $("#hashtagsInput")?.addEventListener("input", scheduleSave);
+["instagramHandle", "facebookHandle"].forEach(id => $("#" + id)?.addEventListener("input", () => { render(); scheduleSave(); }));
 $("#copyCaption")?.addEventListener("click", async () => {
   const text = [$("#captionInput").value.trim(), $("#hashtagsInput").value.trim()].filter(Boolean).join("\n\n");
   try { await navigator.clipboard.writeText(text); alert("Légende et hashtags copiés."); }
@@ -340,6 +352,11 @@ function exportDimensions() {
   if (format === "flyer" || format === "text") return [1240, 1754];
   if (format === "story") return [1080, 1920];
   if (format === "square") return [1080, 1080];
+  if (format === "fbsquare") return [1200, 1200];
+  if (format === "fbfeed") return [1200, 630];
+  if (format === "fbsquare") return [1200, 1200];
+  if (format === "fbcover") return [1640, 624];
+  if (format === "fbevent") return [1920, 1005];
   return [1080, 1350];
 }
 function wrapText(context, text, x, y, maxWidth, lineHeight) {
@@ -374,12 +391,13 @@ async function canvasForPage(data, index) {
     context.font = `${Math.round(width * .032)}px Arial`;
     wrapText(context, data.subtitle, width * .085, y + height * .025, width * .82, height * .045);
     context.fillStyle = accent; context.font = `bold ${Math.round(width * .023)}px Arial`;
-    context.fillText(data.footer || "", width * .08, height * .95, width * .75);
-    context.fillText(`${index + 1}/${pages.length}`, width * .86, height * .95);
+    const socialTag = [$("#instagramHandle")?.value ? "@" + $("#instagramHandle").value.replace(/^@/, "") : "", $("#facebookHandle")?.value ? "FB · " + $("#facebookHandle").value : ""].filter(Boolean).join("  ·  ");
+    context.fillText([data.footer || "", socialTag].filter(Boolean).join("   |   "), width * .08, height * .95, width * .78);
+    context.fillText(`${index + 1}/${pages.length}`, width * .88, height * .95);
   };
   if (data.photo) {
     await new Promise(resolve => {
-      const image = new Image(); image.crossOrigin = "anonymous";
+      const image = new Image();
       image.onload = () => { context.globalAlpha = .24; context.drawImage(image, 0, 0, width, height); context.globalAlpha = 1; paint(); resolve(); };
       image.onerror = () => { paint(); resolve(); }; image.src = data.photo;
     });
@@ -419,9 +437,23 @@ $("#exportCurrent")?.addEventListener("click", () => exportPages(false));
 $("#exportAll2")?.addEventListener("click", () => exportPages(true));
 $("#exportAll")?.addEventListener("click", () => exportPages(true));
 
+
+// Historique, projets locaux et sauvegarde portable (sans Firebase Storage).
+$("#undoBtn")?.addEventListener("click",()=>{ if(!undoStack.length)return; redoStack.push(JSON.stringify({pages,current,mode,format})); restoreSnapshot(undoStack.pop()); });
+$("#redoBtn")?.addEventListener("click",()=>{ if(!redoStack.length)return; undoStack.push(JSON.stringify({pages,current,mode,format})); restoreSnapshot(redoStack.pop()); });
+function readProjects(){ try{return JSON.parse(localStorage.getItem(projectCacheKey())||"[]");}catch{return [];} }
+function writeProjects(items){ localStorage.setItem(projectCacheKey(),JSON.stringify(items)); renderProjects(); }
+function renderProjects(){ const host=$("#projectList"); if(!host)return; const items=readProjects(); host.innerHTML=items.length?"":"<p class=\"hint\">Aucun projet enregistré sur cet appareil.</p>"; items.forEach((item,index)=>{const row=document.createElement("div");row.className="project-row";const name=document.createElement("b");name.textContent=item.name;const info=document.createElement("small");info.textContent=`${item.data.pages?.length||1} page(s) · ${new Date(item.savedAt).toLocaleString("fr-FR")}`;const load=document.createElement("button");load.textContent="Ouvrir";load.className="outline";load.onclick=()=>{rememberHistory();restoreSnapshot(JSON.stringify(item.data));alert("Projet chargé.");};const del=document.createElement("button");del.textContent="Supprimer";del.className="outline";del.onclick=()=>{if(confirm("Supprimer ce projet enregistré sur cet appareil ?")){items.splice(index,1);writeProjects(items);}};row.append(name,info,load,del);host.append(row);});}
+$("#saveProjectLocal")?.addEventListener("click",()=>{const name=prompt("Nom du projet à enregistrer :",`Projet ${new Date().toLocaleDateString("fr-FR")}`);if(!name?.trim())return;const items=readProjects();items.unshift({name:name.trim(),savedAt:new Date().toISOString(),data:{pages, current, mode, format, caption:$("#captionInput")?.value||"",hashtags:$("#hashtagsInput")?.value||"",instagramHandle:$("#instagramHandle")?.value||"",facebookHandle:$("#facebookHandle")?.value||""}});try{writeProjects(items);alert("Projet enregistré sur cet appareil.");}catch{alert("Espace local insuffisant. Exportez vos projets puis libérez de la place.");}});
+$("#exportProjectJson")?.addEventListener("click",()=>{const data={app:"EDG Studio",version:3,exportedAt:new Date().toISOString(),pages,current,mode,format,caption:$("#captionInput")?.value||"",hashtags:$("#hashtagsInput")?.value||"",instagramHandle:$("#instagramHandle")?.value||"",facebookHandle:$("#facebookHandle")?.value||""};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="EDG-Studio-projet.json";a.click();URL.revokeObjectURL(url);});
+$("#importProjectJson")?.addEventListener("change",async event=>{const file=event.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.pages)||!data.pages.length)throw new Error("Fichier projet invalide");rememberHistory();pages=data.pages.map(item=>({...defaultPage(),...item}));current=Math.min(data.current||0,pages.length-1);mode=data.mode||"single";format=data.format||"social";$("#captionInput").value=data.caption||"";$("#hashtagsInput").value=data.hashtags||"";$("#instagramHandle").value=data.instagramHandle||"";$("#facebookHandle").value=data.facebookHandle||"";render();syncFormatControls();syncModeControls();scheduleSave();alert("Projet importé.");}catch(error){alert("Import impossible : "+error.message);}finally{event.target.value="";}});
+$("#clearProject")?.addEventListener("click",()=>{if(!confirm("Effacer toutes les pages du projet en cours ?"))return;rememberHistory();pages=[defaultPage()];current=0;render();});
+renderProjects(); updateHistoryButtons();
+
 onAuthStateChanged(auth, async user => {
   uid = user?.uid || null;
   if (user) {
+    renderProjects();
     $("#authGate")?.classList.add("hidden");
     if ($("#logoutBtn")) $("#logoutBtn").style.display = "inline-block";
     await loadCloud();
