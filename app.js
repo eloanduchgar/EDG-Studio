@@ -268,11 +268,80 @@ $("#photoInput")?.addEventListener("change", async event => {
     render(); setCloudStatus("Photo enregistrée sur cet appareil");
   } catch (error) { console.error("Photo locale",error); alert("Impossible de traiter cette image sur cet appareil."); }
 });
-["photoFit", "photoPosition", "photoZoom"].forEach(id => ["input", "change"].forEach(type => $("#" + id)?.addEventListener(type, event => {
-  rememberHistory();
-  const key = id === "photoFit" ? "photoFit" : id === "photoPosition" ? "photoPosition" : "photoZoom";
-  page()[key] = id === "photoZoom" ? Number(event.target.value) : event.target.value;
-  render(); scheduleSave();
+["photoFit", "photoPosition", "photoZoom", "photoX", "photoY"].forEach(id => {
+  ["input", "change"].forEach(type => {
+    $("#" + id)?.addEventListener(type, event => {
+      const key = id;
+      rememberHistory();
+
+      page()[key] = ["photoZoom", "photoX", "photoY"].includes(key)
+        ? Number(event.target.value)
+        : event.target.value;
+
+      render();
+      scheduleSave();
+    });
+  });
+});
+// Déplacement direct de la photo dans le visuel
+const artboard = $("#artboard");
+
+let photoDragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let initialPhotoX = 50;
+let initialPhotoY = 50;
+
+artboard?.addEventListener("pointerdown", event => {
+  if (!page().photo) return;
+
+  photoDragging = true;
+  dragStartX = event.clientX;
+  dragStartY = event.clientY;
+  initialPhotoX = Number(page().photoX ?? 50);
+  initialPhotoY = Number(page().photoY ?? 50);
+
+  artboard.setPointerCapture(event.pointerId);
+  artboard.classList.add("photo-dragging");
+  event.preventDefault();
+});
+
+artboard?.addEventListener("pointermove", event => {
+  if (!photoDragging || !page().photo) return;
+
+  const rect = artboard.getBoundingClientRect();
+  const zoom = Math.max(100, Number(page().photoZoom) || 100) / 100;
+
+  const dx = event.clientX - dragStartX;
+  const dy = event.clientY - dragStartY;
+
+  page().photoX = Math.max(0, Math.min(100,
+    initialPhotoX - (dx / (rect.width * (zoom - 1 || 1))) * 100
+  ));
+
+  page().photoY = Math.max(0, Math.min(100,
+    initialPhotoY - (dy / (rect.height * (zoom - 1 || 1))) * 100
+  ));
+
+  $("#photoX").value = page().photoX;
+  $("#photoY").value = page().photoY;
+
+  artboard.style.setProperty(
+    "--photo-position",
+    `${page().photoX}% ${page().photoY}%`
+  );
+});
+
+function stopPhotoDrag() {
+  if (!photoDragging) return;
+
+  photoDragging = false;
+  artboard?.classList.remove("photo-dragging");
+  scheduleSave();
+}
+
+artboard?.addEventListener("pointerup", stopPhotoDrag);
+artboard?.addEventListener("pointercancel", stopPhotoDrag);
 })));
 $("#removePhoto")?.addEventListener("click", () => { rememberHistory(); page().photo = ""; render(); scheduleSave(); });
 $("#captionInput")?.addEventListener("input", scheduleSave);
