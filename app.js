@@ -342,7 +342,7 @@ function stopPhotoDrag() {
 
 artboard?.addEventListener("pointerup", stopPhotoDrag);
 artboard?.addEventListener("pointercancel", stopPhotoDrag);
-})));
+
 $("#removePhoto")?.addEventListener("click", () => { rememberHistory(); page().photo = ""; render(); scheduleSave(); });
 $("#captionInput")?.addEventListener("input", scheduleSave);
 $("#hashtagsInput")?.addEventListener("input", scheduleSave);
