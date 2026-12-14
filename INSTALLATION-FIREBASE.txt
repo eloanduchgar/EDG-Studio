@@ -1,0 +1,23 @@
+EDG STUDIO — CONNEXION FIREBASE
+
+Projet Firebase utilisé : edg-studio-6deaf
+Configuration Web intégrée : application Web dont l'appId se termine par 4fdd35880f685f01123e99.
+
+À FAIRE DANS LA CONSOLE FIREBASE :
+1. Authentication > Sign-in method > activer « Adresse e-mail / Mot de passe ».
+2. Firestore Database > créer/activer la base (mode production), puis publier le contenu de firestore.rules.
+3. Storage > commencer / activer le bucket, puis publier storage.rules.
+4. Authentication > Settings > Authorized domains : ajouter le domaine exact du site (ex. eloanduchgar.github.io si hébergé à cette adresse).
+5. Déployer index.html, style.css, app.js, firestore.rules et storage.rules sur l'hébergement.
+
+DONNÉES :
+- Chaque compte ne lit et n'écrit que son document users/{uid}/workspace/main.
+- Les projets, pages, textes et planning sont sauvegardés automatiquement dans Firestore.
+- Les photos sélectionnées sont envoyées dans Firebase Storage dans users/{uid}/images/.
+- Les photos sont limitées à 10 Mo et aux types image/* par les règles fournies.
+
+IMPORTANT :
+- Les règles Storage doivent être publiées dans Firebase Console > Storage > Rules.
+- Si Storage n'est pas activé, la sauvegarde des textes/planning fonctionne quand même, mais l'envoi de photos échoue.
+- L'API key Firebase pour une application Web est visible dans le code client ; la sécurité repose sur les règles Firebase et les domaines autorisés, pas sur le secret de cette clé.
+- Ce projet n'active aucune publication automatique sur les réseaux sociaux et ne contient aucune fonctionnalité d'IA.

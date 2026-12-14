@@ -13,7 +13,10 @@ Fonctions de cette version :
 - Univers Républicain, Environnement, Éditorial et Impact
 - Choix de typographies et compositions
 - Fonds graphiques, éléments décoratifs et photo de fond
-- Export PNG de la page ou de toutes les pages
+- Export PNG/JPEG de la page, ou export ZIP du carrousel (JSZip via CDN)
+- Mini-planning local : ajout et suppression de dates de publication
+- Navigation, onglets, thèmes, compositions, fonds, stickers et palettes interactifs
+- Sélecteur de couleur d'accent opérationnel
 - Légende saisie manuellement et copie
 
 À savoir :
