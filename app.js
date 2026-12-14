@@ -1,169 +1,438 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import {
- getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
- onAuthStateChanged, signOut
-} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-import {
- getFirestore, doc, getDoc, setDoc, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
-import {
- getStorage, ref as storageRef, uploadBytes, getDownloadURL
-} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-storage.js";
 
+// Configuration issue: all fields must come from the same Firebase Web app.
 const firebaseConfig = {
- apiKey: "AIzaSyBfLNLuEfeb3e9MOg1q0PSR-9_G7pbv5CM",
- authDomain: "edg-studio-6deaf.firebaseapp.com",
- projectId: "edg-studio-6deaf",
- storageBucket: "edg-studio-6deaf.firebasestorage.app",
- messagingSenderId: "943540013148",
- appId: "1:943540013148:web:4fdd35880f685f01123e99"
+  apiKey: "AIzaSyBfLNLuEfeb3e9MOg1q0PSR-9_G7pbv5CM",
+  authDomain: "edg-studio-6deaf.firebaseapp.com",
+  projectId: "edg-studio-6deaf",
+  storageBucket: "edg-studio-6deaf.firebasestorage.app",
+  messagingSenderId: "943540013148",
+  appId: "1:943540013148:web:4fdd35880f685f01123e99"
 };
+
 const firebaseApp = initializeApp(firebaseConfig);
-const auth = getAuth(firebaseApp), db = getFirestore(firebaseApp), storage = getStorage(firebaseApp);
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const themes={republic:{cls:"theme-blue",accent:"#c83d49",bg:"#fff"},nature:{cls:"theme-nature",accent:"#24734f",bg:"#e8f0e9"},editorial:{cls:"theme-editorial",accent:"#c83d49",bg:"#fff"},impact:{cls:"theme-impact",accent:"#c83d49",bg:"#173b67"}};
-let pages=[{kicker:"ENGAGEMENT CITOYEN",title:"Agir\nensemble.",subtitle:"Des initiatives concrètes pour demain.",footer:"EDG · ENGAGEMENT & INITIATIVES",theme:"republic",layout:"bands",bg:"solid",sticker:"✳",type:"Couverture",photo:""}],current=0,mode="single",format="social",caption="",plans=[],uid=null,saveTimer=null,isSignup=false,loadingCloud=false;
-const workspaceRef=()=>doc(db,"users",uid,"workspace","main");
-function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function page(){return pages[current]}
-function setCloudStatus(s){$("#cloudState").textContent=s}
-function showAuthError(message){$("#authError").textContent=message}
-function authMessage(err){
- const map={"auth/invalid-email":"Adresse e-mail invalide.","auth/user-not-found":"Aucun compte ne correspond à cette adresse.","auth/wrong-password":"Mot de passe incorrect.","auth/invalid-credential":"Adresse e-mail ou mot de passe incorrect.","auth/email-already-in-use":"Cette adresse e-mail est déjà utilisée.","auth/weak-password":"Le mot de passe doit contenir au moins 6 caractères.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","auth/network-request-failed":"Connexion Internet indisponible.","auth/api-key-not-valid-please-pass-a-valid-api-key":"Clé API Firebase invalide : vérifiez la configuration de l'application Web dans Firebase.",
- "auth/operation-not-allowed":"Activez la connexion par e-mail et mot de passe dans Firebase Authentication.",
- "auth/unauthorized-domain":"Ajoutez le domaine de ce site dans Authentication > Paramètres > Domaines autorisés.",
- "permission-denied":"Accès refusé par Firestore : vérifiez que les règles Firestore ont été publiées.",
- "storage/unauthorized":"Envoi refusé par Firebase Storage : vérifiez les règles Storage et le compte connecté."};
- return map[err.code]||`Erreur : ${err.message||err.code||"inconnue"}`;
-}
-$("#authToggle").onclick=()=>{isSignup=!isSignup;$("#authTitle").textContent=isSignup?"Créer un compte EDG Studio":"Connexion à EDG Studio";$("#authSubmit").textContent=isSignup?"Créer mon compte":"Se connecter";$("#authToggle").textContent=isSignup?"J'ai déjà un compte":"Créer un compte";$("#authPassword").autocomplete=isSignup?"new-password":"current-password";showAuthError("")};
-$("#authForm").onsubmit=async e=>{
- e.preventDefault();const btn=$("#authSubmit");btn.disabled=true;showAuthError("");
- try{
-  const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
-  if(isSignup) await createUserWithEmailAndPassword(auth,email,password);
-  else await signInWithEmailAndPassword(auth,email,password);
- }catch(err){showAuthError(authMessage(err))}
- finally{btn.disabled=false}
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+const storage = getStorage(firebaseApp);
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+
+const themes = {
+  republic: { cls: "theme-blue", accent: "#c83d49", bg: "#ffffff" },
+  nature: { cls: "theme-nature", accent: "#24734f", bg: "#e8f0e9" },
+  editorial: { cls: "theme-editorial", accent: "#c83d49", bg: "#ffffff" },
+  impact: { cls: "theme-impact", accent: "#c83d49", bg: "#173b67" }
 };
-$("#logoutBtn").onclick=()=>signOut(auth);
-async function loadCloud(){
- if(!uid)return;
- setCloudStatus("Chargement…");
- try{
-  const snap=await getDoc(workspaceRef());
-  if(snap.exists()){
-   const d=snap.data();
-   if(Array.isArray(d.pages)&&d.pages.length)pages=d.pages;
-   if(Array.isArray(d.plans))plans=d.plans;
-   if(typeof d.caption==="string")$("#captionInput").value=d.caption;
-   if(d.mode)mode=d.mode;if(d.format)format=d.format;
-   $$(".format").forEach(b=>b.classList.toggle("selected",b.dataset.format===format));
-   $$(".mode").forEach(b=>b.classList.toggle("selected",b.dataset.mode===mode));
-   render();renderPlans();
-  }else await saveCloud();
-  setCloudStatus("Synchronisé avec Firebase");
- }catch(err){console.error("Lecture Firestore",err);setCloudStatus("Erreur de synchronisation");}
-}
-function scheduleSave(){
- if(!uid)return;
- setCloudStatus("Enregistrement…");
- clearTimeout(saveTimer);
- saveTimer=setTimeout(()=>saveCloud(),700);
-}
-async function saveCloud(){
- if(!uid||loadingCloud)return;
- try{
-  await setDoc(workspaceRef(),{
-   pages,plans,caption:$("#captionInput")?.value||"",mode,format,
-   updatedAt:serverTimestamp()
-  },{merge:true});
-  setCloudStatus("Enregistré dans Firebase");
- }catch(err){console.error("Écriture Firestore",err);setCloudStatus("Échec de sauvegarde");}
-}
-function render(){
- const p=page(),art=$("#artboard"),t=themes[p.theme]||themes.republic;
- art.className=`artboard ${t.cls} layout-${p.layout} bg-${p.bg}`;
- art.style.aspectRatio = format==="slide" ? "16 / 9" : (format==="flyer" || format==="text" ? "0.707 / 1" : "4 / 5");
- art.style.maxWidth = format==="slide" ? "720px" : "520px";
- art.style.setProperty("--accent",p.customAccent||t.accent);
- art.style.setProperty("--photo",p.photo?`url("${p.photo}")`:"none");
- art.style.setProperty("--photo-opacity",p.photo?".24":"0");
- $("#kicker").textContent=p.kicker;$("#pageNo").textContent=`${current+1}/${pages.length}`;
- $("#artTitle").textContent=p.title;$("#artSubtitle").textContent=p.subtitle;$("#artFooter").textContent=p.footer;$("#artSticker").textContent=p.sticker||"";
- $("#artTitle").style.fontFamily=({"condensed":"'Barlow Condensed'","space":"'Space Grotesk'","serif":"'Playfair Display'","sans":"'DM Sans'"})[p.font||"condensed"];
- $("#pageCounter").textContent=`Page ${current+1} sur ${pages.length}`;
- $("#kickerInput").value=p.kicker;$("#titleInput").value=p.title;$("#subtitleInput").value=p.subtitle;$("#footerInput").value=p.footer;$("#fontSelect").value=p.font||"condensed";
- $$(".style-choice").forEach(b=>b.classList.toggle("chosen",b.dataset.style===p.theme));
- $$("#layouts button").forEach(b=>b.classList.toggle("active",b.dataset.layout===p.layout));
- $$("#backgrounds button").forEach(b=>b.classList.toggle("active",b.dataset.bg===p.bg));
- $$("#pageTypes button").forEach(b=>b.classList.toggle("active",b.dataset.type===p.type));
- $("#thumbs").innerHTML=pages.map((x,i)=>`<button class="thumb ${i===current?"active":""}" data-index="${i}" style="background:${themes[x.theme||"republic"].bg};color:${themes[x.theme||"republic"].accent}">${escapeHtml(x.title).replace(/\n/g,"<br>")}<span>${i+1} · ${escapeHtml(x.type||"Page")}</span></button>`).join("");
- $$("#thumbs .thumb").forEach(b=>b.onclick=()=>{current=+b.dataset.index;render()});
- $("#brandCheck").textContent="✓ Charte appliquée";
-}
-function renderArtOnly(){const p=page();$("#kicker").textContent=p.kicker;$("#artTitle").textContent=p.title;$("#artSubtitle").textContent=p.subtitle;$("#artFooter").textContent=p.footer; scheduleSave()}
-function set(k,v){page()[k]=v;render();scheduleSave()}
-["kickerInput","titleInput","subtitleInput","footerInput"].forEach((id,i)=>$("#"+id).addEventListener("input",e=>{pages[current][["kicker","title","subtitle","footer"][i]]=e.target.value;renderArtOnly()}));
-$("#fontSelect").onchange=e=>set("font",e.target.value);
-$("#accentSelect").onchange=e=>{const colors={red:"#c83d49",green:"#24734f",blue:"#245b91",yellow:"#e4b83f"};set("customAccent",colors[e.target.value]||"")};
-$$(".tab").forEach(b=>b.onclick=()=>{$$(".tab").forEach(x=>x.classList.toggle("active",x===b));$$(".tabpane").forEach(x=>x.classList.toggle("active",x.id==="pane-"+b.dataset.tab))});
-$$(".style-choice").forEach(b=>b.onclick=()=>set("theme",b.dataset.style));
-$$("#layouts button").forEach(b=>b.onclick=()=>set("layout",b.dataset.layout));
-$$("#backgrounds button").forEach(b=>b.onclick=()=>set("bg",b.dataset.bg));
-$$("#pageTypes button").forEach(b=>b.onclick=()=>set("type",b.dataset.type));
-$$("[data-sticker]").forEach(b=>b.onclick=()=>set("sticker",b.dataset.sticker));
-$("#stickerText").onchange=e=>set("sticker",e.target.value);
-$$(".format").forEach(b=>b.onclick=()=>{$$(".format").forEach(x=>x.classList.toggle("selected",x===b));format=b.dataset.format;render();scheduleSave()});
-$$(".mode").forEach(b=>b.onclick=()=>{$$(".mode").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;$("#pageCounter").textContent=mode==="carousel"?`Page ${current+1} sur ${pages.length}`:"Page unique";scheduleSave()});
-$$("[data-template]").forEach(b=>b.onclick=()=>{const presets={explain:["ON T'EXPLIQUE","Le sujet en\nquelques pages","Fais glisser pour comprendre."],event:["RENDEZ-VOUS","Un événement\nà ne pas manquer","Date · heure · lieu"],action:["PASSER À L'ACTION","Agir ici,\nmaintenant.","Une initiative concrète près de chez vous."],quote:["À RETENIR","Une idée\nà partager.","Une citation ou un message fort."],free:["EDG STUDIO","Votre message\nici.","Personnalisez cette page librement."]};let a=presets[b.dataset.template];Object.assign(page(),{kicker:a[0],title:a[1],subtitle:a[2]});render();scheduleSave()});
-$("#addPage").onclick=()=>{pages.splice(current+1,0,{...page(),title:"Nouvelle\npage",subtitle:"Ajoutez votre contenu.",type:"Contenu",photo:""});current++;render();scheduleSave()};
-$("#duplicatePage").onclick=()=>{pages.splice(current+1,0,{...page()});current++;render();scheduleSave()};
-$("#deletePage").onclick=()=>{if(pages.length===1){alert("Un projet doit conserver au moins une page.");return}pages.splice(current,1);current=Math.max(0,current-1);render();scheduleSave()};
-$("#moveLeft").onclick=()=>move(-1);$("#moveRight").onclick=()=>move(1);
-function move(d){let n=current+d;if(n<0||n>=pages.length)return;[pages[current],pages[n]]=[pages[n],pages[current]];current=n;render();scheduleSave()}
-$("#prevPage").onclick=()=>{current=(current-1+pages.length)%pages.length;render()};
-$("#nextPage").onclick=()=>{current=(current+1)%pages.length;render()};
-$("#photoInput").onchange=async e=>{
- let f=e.target.files[0];if(!f)return;if(!uid){alert("Connectez-vous d'abord.");return}
- try{
-  setCloudStatus("Envoi de la photo…");
-  const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"_"),path=`users/${uid}/images/${Date.now()}-${safe}`;
-  const r=storageRef(storage,path);await uploadBytes(r,f,{contentType:f.type});
-  page().photo=await getDownloadURL(r);render();await saveCloud();setCloudStatus("Photo et projet enregistrés");
- }catch(err){console.error("Envoi Storage",err);alert("Impossible d'envoyer la photo. Vérifiez l'activation de Firebase Storage et ses règles.");setCloudStatus("Erreur photo")}
-};
-$("#removePhoto").onclick=()=>set("photo","");
-$("#captionInput").addEventListener("input",()=>scheduleSave());
-$("#copyCaption").onclick=async()=>{try{await navigator.clipboard.writeText($("#captionInput").value);alert("Légende copiée.")}catch{alert("Copie non disponible dans ce navigateur.")}};
-function renderPlans(){
- const list=$("#plannedList");list.innerHTML="";
- if(!plans.length){list.innerHTML='<p class="hint">Aucune publication planifiée pour le moment.</p>';return}
- plans.forEach((p,i)=>{const item=document.createElement("div");item.className="planned-item";const strong=document.createElement("strong");strong.textContent=p.title;const meta=document.createElement("span");meta.textContent=p.date+(p.time?" · "+p.time:"");const del=document.createElement("button");del.textContent="Supprimer";del.className="outline";del.onclick=()=>{plans.splice(i,1);renderPlans();scheduleSave()};item.append(strong,meta,del);list.append(item)});
-}
-$("#savePlan").onclick=()=>{
- const date=$("#planDate").value,time=$("#planTime").value,title=$("#planTitle").value.trim();
- if(!date||!title){alert("Indiquez au minimum une date et un nom de publication.");return}
- plans.push({date,time,title});plans.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));renderPlans();$("#planTitle").value="";scheduleSave();
-};
-function exportSize(){if(format==="flyer")return[1240,1754];if(format==="slide")return[1920,1080];if(format==="text")return[1240,1754];return[1080,1350]}
-function canvasForPage(p,index){
- return new Promise(resolve=>{
-  let [w,h]=exportSize(),c=document.createElement("canvas");c.width=w;c.height=h;let x=c.getContext("2d"),th=themes[p.theme]||themes.republic;x.fillStyle=th.bg;x.fillRect(0,0,w,h);
-  const paint=()=>{x.fillStyle=p.customAccent||th.accent;x.fillRect(w*.075,h*.065,w*.29,h*.04);x.fillStyle="#fff";x.font=`bold ${Math.round(w*.023)}px Arial`;x.fillText(p.kicker,w*.093,h*.093);x.fillStyle=p.customAccent||th.accent;x.globalAlpha=.12;x.beginPath();x.arc(w*.88,h*.42,w*.31,0,Math.PI*2);x.fill();x.globalAlpha=1;let family=({"condensed":"Impact,Arial Narrow,sans-serif","space":"Arial,sans-serif","serif":"Georgia,serif","sans":"Arial,sans-serif"})[p.font||"condensed"];x.fillStyle=p.theme==="impact"?"#fff":"#142b40";let fontSize=Math.round(w*.095);x.font=`900 ${fontSize}px ${family}`;let lines=p.title.split("\n"),yy=h*.39;lines.forEach(line=>{let words=line.split(" "),cur="",arr=[];words.forEach(word=>{let test=cur?cur+" "+word:word;if(x.measureText(test).width>w*.82&&cur){arr.push(cur);cur=word}else cur=test});if(cur)arr.push(cur);arr.forEach(a=>{x.fillText(a,w*.08,yy,w*.84);yy+=fontSize*1.08})});x.fillStyle=p.theme==="impact"?"#fff":"#263d4d";x.font=`${Math.round(w*.033)}px Arial`;wrapText(x,p.subtitle,w*.085,yy+h*.035,w*.82,h*.045);x.fillStyle=p.customAccent||th.accent;x.font=`bold ${Math.round(w*.024)}px Arial`;x.fillText(p.footer,w*.08,h*.95);x.fillText(`${index+1}/${pages.length}`,w*.86,h*.95);resolve(c)};
-  if(p.photo){let im=new Image();im.onload=()=>{x.globalAlpha=.22;x.drawImage(im,0,0,w,h);x.globalAlpha=1;paint()};im.onerror=paint;im.src=p.photo}else paint();
- });
-}
-function wrapText(ctx,text,x,y,max,line){let words=String(text).split(/\s+/),s="";for(let w of words){let t=s?s+" "+w:w;if(ctx.measureText(t).width>max&&s){ctx.fillText(s,x,y);s=w;y+=line}else s=t}if(s)ctx.fillText(s,x,y)}
-async function exportPages(all){
- let indices=all?pages.map((_,i)=>i):[current],ext=$("#exportFormat").value==="jpeg"?"jpeg":"png";
- if(all&&window.JSZip){let zip=new JSZip();for(let i of indices){let c=await canvasForPage(pages[i],i),data=c.toDataURL(ext==="jpeg"?"image/jpeg":"image/png",.95).split(",")[1];zip.file(`EDG-Studio-page-${i+1}.${ext}`,data,{base64:true})}let blob=await zip.generateAsync({type:"blob"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="EDG-Studio-carrousel.zip";a.click();URL.revokeObjectURL(a.href)}
- else{for(let i of indices){let c=await canvasForPage(pages[i],i),a=document.createElement("a");a.href=c.toDataURL(ext==="jpeg"?"image/jpeg":"image/png",.95);a.download=`edg-studio-page-${i+1}.${ext}`;a.click();await new Promise(r=>setTimeout(r,250))}}
-}
-$("#exportCurrent").onclick=()=>exportPages(false);$("#exportAll").onclick=()=>exportPages(true);$("#exportAll2").onclick=()=>exportPages(true);
-onAuthStateChanged(auth,async user=>{
- uid=user?.uid||null;
- if(user){$("#authGate").classList.add("hidden");$("#logoutBtn").style.display="inline-block";await loadCloud()}
- else{$("#authGate").classList.remove("hidden");$("#logoutBtn").style.display="none";setCloudStatus("Non connecté")}
+const defaultPage = () => ({
+  kicker: "ENGAGEMENT CITOYEN", title: "Agir\nensemble.",
+  subtitle: "Des initiatives concrètes pour demain.",
+  footer: "EDG · ENGAGEMENT & INITIATIVES", theme: "republic",
+  layout: "bands", bg: "solid", sticker: "✳", type: "Couverture", photo: "", font: "condensed"
 });
-render();renderPlans();
+let pages = [defaultPage()], current = 0, mode = "single", format = "social";
+let plans = [], uid = null, saveTimer = null, isSignup = false;
+let monthCursor = new Date(), selectedCalendarDate = "", reminderInterval = null;
+const workspaceRef = () => doc(db, "users", uid, "workspace", "main");
+const page = () => pages[current];
+const safeText = value => String(value ?? "");
+
+function escapeHtml(value = "") {
+  return safeText(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+function setCloudStatus(message) { if ($("#cloudState")) $("#cloudState").textContent = message; }
+function showAuthError(message) { if ($("#authError")) $("#authError").textContent = message; }
+function authMessage(error) {
+  const map = {
+    "auth/invalid-email": "Adresse e-mail invalide.",
+    "auth/user-not-found": "Aucun compte ne correspond à cette adresse.",
+    "auth/wrong-password": "Mot de passe incorrect.",
+    "auth/invalid-credential": "Adresse e-mail ou mot de passe incorrect.",
+    "auth/email-already-in-use": "Cette adresse e-mail est déjà utilisée.",
+    "auth/weak-password": "Le mot de passe doit contenir au moins 6 caractères.",
+    "auth/too-many-requests": "Trop de tentatives. Réessayez plus tard.",
+    "auth/network-request-failed": "Connexion Internet indisponible.",
+    "auth/operation-not-allowed": "Activez la connexion par e-mail et mot de passe dans Firebase Authentication.",
+    "auth/unauthorized-domain": "Ajoutez le domaine du site dans Authentication > Paramètres > Domaines autorisés.",
+    "permission-denied": "Accès refusé par Firestore : vérifiez les règles publiées.",
+    "storage/unauthorized": "Envoi refusé par Firebase Storage : vérifiez les règles Storage."
+  };
+  if (error?.code?.includes("api-key-not-valid")) return "Firebase refuse la clé API. Vérifiez la clé et l'application Web dans la même configuration Firebase.";
+  return map[error?.code] || `Erreur : ${error?.message || error?.code || "inconnue"}`;
+}
+
+$("#authToggle")?.addEventListener("click", () => {
+  isSignup = !isSignup;
+  $("#authTitle").textContent = isSignup ? "Créer un compte EDG Studio" : "Connexion à EDG Studio";
+  $("#authSubmit").textContent = isSignup ? "Créer mon compte" : "Se connecter";
+  $("#authToggle").textContent = isSignup ? "J'ai déjà un compte" : "Créer un compte";
+  $("#authPassword").autocomplete = isSignup ? "new-password" : "current-password";
+  showAuthError("");
+});
+$("#authForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = $("#authSubmit");
+  button.disabled = true;
+  showAuthError("");
+  try {
+    const email = $("#authEmail").value.trim();
+    const password = $("#authPassword").value;
+    if (isSignup) await createUserWithEmailAndPassword(auth, email, password);
+    else await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) { showAuthError(authMessage(error)); }
+  finally { button.disabled = false; }
+});
+$("#logoutBtn")?.addEventListener("click", () => signOut(auth));
+
+async function loadCloud() {
+  if (!uid) return;
+  setCloudStatus("Chargement…");
+  try {
+    const snapshot = await getDoc(workspaceRef());
+    if (snapshot.exists()) {
+      const data = snapshot.data();
+      if (Array.isArray(data.pages) && data.pages.length) pages = data.pages;
+      if (Array.isArray(data.plans)) plans = data.plans;
+      if (data.mode) mode = data.mode;
+      if (data.format) format = data.format;
+      if ($("#captionInput")) $("#captionInput").value = data.caption || "";
+      if ($("#hashtagsInput")) $("#hashtagsInput").value = data.hashtags || "";
+      if (data.monthCursor) monthCursor = new Date(data.monthCursor);
+    } else await saveCloud();
+    syncFormatControls(); syncModeControls(); render(); renderPlans(); renderCalendar();
+    setCloudStatus("Synchronisé avec Firebase");
+  } catch (error) {
+    console.error("Lecture Firestore", error);
+    setCloudStatus("Erreur de synchronisation");
+    showAuthError(authMessage(error));
+  }
+}
+function scheduleSave() {
+  if (!uid) return;
+  setCloudStatus("Enregistrement…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveCloud, 650);
+}
+async function saveCloud() {
+  if (!uid) return;
+  try {
+    await setDoc(workspaceRef(), {
+      pages, plans, caption: $("#captionInput")?.value || "",
+      hashtags: $("#hashtagsInput")?.value || "", mode, format,
+      monthCursor: monthCursor.toISOString(), updatedAt: serverTimestamp()
+    }, { merge: true });
+    setCloudStatus("Enregistré dans Firebase");
+  } catch (error) {
+    console.error("Écriture Firestore", error);
+    setCloudStatus("Échec de sauvegarde");
+  }
+}
+function syncFormatControls() { $$(".format").forEach(button => button.classList.toggle("selected", button.dataset.format === format)); }
+function syncModeControls() { $$(".mode").forEach(button => button.classList.toggle("selected", button.dataset.mode === mode)); }
+function formatRatio() {
+  return ({ social: "4 / 5", square: "1 / 1", story: "9 / 16", flyer: "0.707 / 1", text: "0.707 / 1", slide: "16 / 9" })[format] || "4 / 5";
+}
+function render() {
+  const data = page();
+  const artboard = $("#artboard");
+  if (!artboard) return;
+  const theme = themes[data.theme] || themes.republic;
+  artboard.className = `artboard ${theme.cls} layout-${data.layout || "bands"} bg-${data.bg || "solid"}`;
+  artboard.style.aspectRatio = formatRatio();
+  artboard.style.maxWidth = format === "slide" ? "720px" : format === "story" ? "380px" : "520px";
+  artboard.style.setProperty("--accent", data.customAccent || theme.accent);
+  artboard.style.setProperty("--photo", data.photo ? `url("${data.photo}")` : "none");
+  artboard.style.setProperty("--photo-opacity", data.photo ? ".24" : "0");
+  $("#kicker").textContent = data.kicker || "";
+  $("#pageNo").textContent = `${current + 1}/${pages.length}`;
+  $("#artTitle").textContent = data.title || "";
+  $("#artSubtitle").textContent = data.subtitle || "";
+  $("#artFooter").textContent = data.footer || "";
+  $("#artSticker").textContent = data.sticker || "";
+  $("#artTitle").style.fontFamily = ({ condensed: "'Barlow Condensed'", space: "'Space Grotesk'", serif: "'Playfair Display'", sans: "'DM Sans'" })[data.font || "condensed"];
+  $("#pageCounter").textContent = `Page ${current + 1} sur ${pages.length}`;
+  $("#kickerInput").value = data.kicker || "";
+  $("#titleInput").value = data.title || "";
+  $("#subtitleInput").value = data.subtitle || "";
+  $("#footerInput").value = data.footer || "";
+  $("#fontSelect").value = data.font || "condensed";
+  $$(".style-choice").forEach(button => button.classList.toggle("chosen", button.dataset.style === data.theme));
+  $$("#layouts button").forEach(button => button.classList.toggle("active", button.dataset.layout === data.layout));
+  $$("#backgrounds button").forEach(button => button.classList.toggle("active", button.dataset.bg === data.bg));
+  $$("#pageTypes button").forEach(button => button.classList.toggle("active", button.dataset.type === data.type));
+  $("#thumbs").innerHTML = pages.map((item, index) => {
+    const t = themes[item.theme] || themes.republic;
+    return `<button class="thumb ${index === current ? "active" : ""}" data-index="${index}" style="background:${t.bg};color:${t.accent}">${escapeHtml(item.title).replace(/\n/g, "<br>")}<span>${index + 1} · ${escapeHtml(item.type || "Page")}</span></button>`;
+  }).join("");
+  $$("#thumbs .thumb").forEach(button => button.addEventListener("click", () => { current = Number(button.dataset.index); render(); }));
+  $("#brandCheck").textContent = "✓ Charte appliquée";
+  scheduleSave();
+}
+function setPageProperty(key, value) { page()[key] = value; render(); }
+["kickerInput", "titleInput", "subtitleInput", "footerInput"].forEach((id, index) => {
+  $("#" + id)?.addEventListener("input", event => {
+    page()[["kicker", "title", "subtitle", "footer"][index]] = event.target.value;
+    $("#" + ["kicker", "artTitle", "artSubtitle", "artFooter"][index]).textContent = event.target.value;
+    scheduleSave();
+  });
+});
+$("#fontSelect")?.addEventListener("change", event => setPageProperty("font", event.target.value));
+$("#accentSelect")?.addEventListener("change", event => {
+  const colors = { red: "#c83d49", green: "#24734f", blue: "#245b91", yellow: "#e4b83f" };
+  setPageProperty("customAccent", colors[event.target.value] || "");
+});
+$$(".tab").forEach(button => button.addEventListener("click", () => {
+  $$(".tab").forEach(item => item.classList.toggle("active", item === button));
+  $$(".tabpane").forEach(pane => pane.classList.toggle("active", pane.id === "pane-" + button.dataset.tab));
+}));
+$$(".style-choice").forEach(button => button.addEventListener("click", () => setPageProperty("theme", button.dataset.style)));
+$$("#layouts button").forEach(button => button.addEventListener("click", () => setPageProperty("layout", button.dataset.layout)));
+$$("#backgrounds button").forEach(button => button.addEventListener("click", () => setPageProperty("bg", button.dataset.bg)));
+$$("#pageTypes button").forEach(button => button.addEventListener("click", () => setPageProperty("type", button.dataset.type)));
+$$("[data-sticker]").forEach(button => button.addEventListener("click", () => setPageProperty("sticker", button.dataset.sticker)));
+$("#stickerText")?.addEventListener("change", event => setPageProperty("sticker", event.target.value));
+$$(".format").forEach(button => button.addEventListener("click", () => { format = button.dataset.format; syncFormatControls(); render(); }));
+$$(".mode").forEach(button => button.addEventListener("click", () => { mode = button.dataset.mode; syncModeControls(); render(); }));
+$$("[data-template]").forEach(button => button.addEventListener("click", () => {
+  const presets = {
+    explain: ["ON T'EXPLIQUE", "Le sujet en\nquelques pages", "Fais glisser pour comprendre."],
+    event: ["RENDEZ-VOUS", "Un événement\nà ne pas manquer", "Date · heure · lieu"],
+    action: ["PASSER À L'ACTION", "Agir ici,\nmaintenant.", "Une initiative concrète près de chez vous."],
+    quote: ["À RETENIR", "Une idée\nà partager.", "Une citation ou un message fort."],
+    free: ["EDG STUDIO", "Votre message\nici.", "Personnalisez cette page librement."]
+  };
+  const preset = presets[button.dataset.template];
+  if (preset) { Object.assign(page(), { kicker: preset[0], title: preset[1], subtitle: preset[2] }); render(); }
+}));
+$("#addPage")?.addEventListener("click", () => { pages.splice(current + 1, 0, { ...page(), title: "Nouvelle\npage", subtitle: "Ajoutez votre contenu.", type: "Contenu", photo: "" }); current++; render(); });
+$("#duplicatePage")?.addEventListener("click", () => { pages.splice(current + 1, 0, { ...page() }); current++; render(); });
+$("#deletePage")?.addEventListener("click", () => {
+  if (pages.length === 1) return alert("Un projet doit conserver au moins une page.");
+  pages.splice(current, 1); current = Math.max(0, current - 1); render();
+});
+function movePage(delta) {
+  const next = current + delta;
+  if (next < 0 || next >= pages.length) return;
+  [pages[current], pages[next]] = [pages[next], pages[current]]; current = next; render();
+}
+$("#moveLeft")?.addEventListener("click", () => movePage(-1));
+$("#moveRight")?.addEventListener("click", () => movePage(1));
+$("#prevPage")?.addEventListener("click", () => { current = (current - 1 + pages.length) % pages.length; render(); });
+$("#nextPage")?.addEventListener("click", () => { current = (current + 1) % pages.length; render(); });
+
+$("#photoInput")?.addEventListener("change", async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) return alert("Choisissez un fichier image.");
+  if (file.size > 10 * 1024 * 1024) return alert("Image trop volumineuse : 10 Mo maximum.");
+  if (!uid) return alert("Connectez-vous d'abord.");
+  try {
+    setCloudStatus("Envoi de la photo…");
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `users/${uid}/images/${Date.now()}-${safeName}`;
+    const reference = storageRef(storage, path);
+    await uploadBytes(reference, file, { contentType: file.type });
+    page().photo = await getDownloadURL(reference);
+    render();
+    setCloudStatus("Photo et projet enregistrés");
+  } catch (error) {
+    console.error("Envoi Storage", error);
+    alert(authMessage(error));
+    setCloudStatus("Erreur photo");
+  }
+});
+$("#removePhoto")?.addEventListener("click", () => { page().photo = ""; render(); });
+$("#captionInput")?.addEventListener("input", scheduleSave);
+$("#hashtagsInput")?.addEventListener("input", scheduleSave);
+$("#copyCaption")?.addEventListener("click", async () => {
+  const text = [$("#captionInput").value.trim(), $("#hashtagsInput").value.trim()].filter(Boolean).join("\n\n");
+  try { await navigator.clipboard.writeText(text); alert("Légende et hashtags copiés."); }
+  catch { alert("Copie indisponible. Sélectionnez le texte manuellement."); }
+});
+
+function renderPlans() {
+  const list = $("#plannedList");
+  if (!list) return;
+  list.replaceChildren();
+  if (!plans.length) { list.innerHTML = '<p class="hint">Aucune publication planifiée pour le moment.</p>'; renderCalendar(); return; }
+  plans.sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  plans.forEach((plan, index) => {
+    const item = document.createElement("div"); item.className = "planned-item";
+    const info = document.createElement("div");
+    const title = document.createElement("strong"); title.textContent = plan.title;
+    const meta = document.createElement("span"); meta.className = "plan-meta"; meta.textContent = `${formatDate(plan.date)}${plan.time ? " · " + plan.time : ""}`;
+    info.append(title, meta);
+    const actions = document.createElement("div"); actions.className = "plan-actions";
+    const edit = document.createElement("button"); edit.className = "outline"; edit.textContent = "Modifier";
+    edit.addEventListener("click", () => {
+      $("#planDate").value = plan.date; $("#planTime").value = plan.time || ""; $("#planTitle").value = plan.title;
+      plans.splice(index, 1); renderPlans(); scheduleSave(); $("#planTitle").focus();
+    });
+    const remove = document.createElement("button"); remove.className = "outline"; remove.textContent = "Supprimer";
+    remove.addEventListener("click", () => { plans.splice(index, 1); renderPlans(); scheduleSave(); });
+    actions.append(edit, remove); item.append(info, actions); list.append(item);
+  });
+  renderCalendar();
+}
+$("#savePlan")?.addEventListener("click", () => {
+  const date = $("#planDate").value, time = $("#planTime").value, title = $("#planTitle").value.trim();
+  if (!date || !title) return alert("Indiquez au minimum une date et un nom de publication.");
+  plans.push({ id: crypto.randomUUID?.() || String(Date.now()), date, time, title, reminded: false });
+  $("#planTitle").value = ""; plans.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  renderPlans(); scheduleSave();
+});
+function formatDate(value) {
+  if (!value) return "Date non définie";
+  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value + "T12:00:00"));
+}
+function dateKey(date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }
+function renderCalendar() {
+  const calendar = $("#editorialCalendar");
+  if (!calendar) return;
+  const year = monthCursor.getFullYear(), month = monthCursor.getMonth();
+  const first = new Date(year, month, 1), offset = (first.getDay() + 6) % 7;
+  const count = new Date(year, month + 1, 0).getDate();
+  $("#calendarMonth").textContent = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(first);
+  const headings = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+  calendar.innerHTML = headings.map(day => `<div class="calendar-weekday">${day}</div>`).join("");
+  const cells = Math.ceil((offset + count) / 7) * 7;
+  for (let i = 0; i < cells; i++) {
+    const day = i - offset + 1;
+    const date = new Date(year, month, day);
+    const key = dateKey(date), inMonth = day > 0 && day <= count;
+    const events = plans.filter(plan => plan.date === key);
+    const cell = document.createElement("button");
+    cell.type = "button"; cell.className = `calendar-day ${inMonth ? "" : "outside"} ${key === dateKey(new Date()) ? "today" : ""} ${key === selectedCalendarDate ? "selected" : ""}`;
+    const number = document.createElement("span"); number.className = "date-number"; number.textContent = date.getDate(); cell.append(number);
+    events.slice(0, 2).forEach((event, index) => { const badge = document.createElement("span"); badge.className = `calendar-event ${index % 2 ? "green" : ""}`; badge.textContent = event.title; cell.append(badge); });
+    cell.addEventListener("click", () => { selectedCalendarDate = key; $("#planDate").value = key; renderCalendar(); });
+    calendar.append(cell);
+  }
+}
+$("#calendarPrev")?.addEventListener("click", () => { monthCursor.setMonth(monthCursor.getMonth() - 1); renderCalendar(); scheduleSave(); });
+$("#calendarNext")?.addEventListener("click", () => { monthCursor.setMonth(monthCursor.getMonth() + 1); renderCalendar(); scheduleSave(); });
+$("#calendarToday")?.addEventListener("click", () => { monthCursor = new Date(); selectedCalendarDate = dateKey(monthCursor); renderCalendar(); scheduleSave(); });
+$("#enableReminders")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) { $("#reminderStatus").textContent = "Les notifications ne sont pas prises en charge par ce navigateur."; return; }
+  const permission = await Notification.requestPermission();
+  $("#reminderStatus").textContent = permission === "granted" ? "Rappels activés : gardez EDG Studio ouvert pour recevoir les alertes." : "Autorisation refusée. Vous pouvez l'activer dans les réglages du navigateur.";
+  if (permission === "granted") checkReminders();
+});
+function checkReminders() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const now = Date.now(); let changed = false;
+  plans.forEach(plan => {
+    if (!plan.date || !plan.time || plan.reminded) return;
+    const when = new Date(`${plan.date}T${plan.time}`).getTime();
+    const diff = when - now;
+    if (diff <= 15 * 60 * 1000 && diff > -60 * 1000) {
+      new Notification("EDG Studio — rappel de publication", { body: `${plan.title} · Pensez à publier manuellement sur Instagram.` });
+      plan.reminded = true; changed = true;
+    }
+  });
+  if (changed) scheduleSave();
+}
+
+function exportDimensions() {
+  if (format === "slide") return [1920, 1080];
+  if (format === "flyer" || format === "text") return [1240, 1754];
+  if (format === "story") return [1080, 1920];
+  if (format === "square") return [1080, 1080];
+  return [1080, 1350];
+}
+function wrapText(context, text, x, y, maxWidth, lineHeight) {
+  const words = safeText(text).split(/\s+/); let line = "";
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (context.measureText(test).width > maxWidth && line) { context.fillText(line, x, y); line = word; y += lineHeight; }
+    else line = test;
+  }
+  if (line) context.fillText(line, x, y);
+}
+async function canvasForPage(data, index) {
+  const [width, height] = exportDimensions();
+  const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+  const context = canvas.getContext("2d");
+  const theme = themes[data.theme] || themes.republic;
+  context.fillStyle = theme.bg; context.fillRect(0, 0, width, height);
+  const paint = () => {
+    const accent = data.customAccent || theme.accent;
+    context.fillStyle = accent; context.fillRect(width * .075, height * .065, width * .29, height * .012);
+    context.fillStyle = data.theme === "impact" ? "#ffffff" : "#142b40";
+    context.font = `700 ${Math.round(width * .024)}px Arial`; context.fillText(data.kicker || "", width * .08, height * .105, width * .8);
+    context.fillStyle = accent; context.globalAlpha = .12; context.beginPath(); context.arc(width * .88, height * .42, width * .31, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1;
+    const family = ({ condensed: "Impact,Arial Narrow,sans-serif", space: "Arial,sans-serif", serif: "Georgia,serif", sans: "Arial,sans-serif" })[data.font || "condensed"];
+    context.fillStyle = data.theme === "impact" ? "#fff" : "#142b40";
+    let fontSize = Math.round(width * (format === "story" ? .105 : .095));
+    context.font = `900 ${fontSize}px ${family}`;
+    let y = height * (format === "story" ? .38 : .39);
+    const lines = safeText(data.title).split("\n");
+    lines.forEach(line => { wrapText(context, line, width * .08, y, width * .84, fontSize * 1.08); y += fontSize * 1.1; });
+    context.fillStyle = data.theme === "impact" ? "#fff" : "#263d4d";
+    context.font = `${Math.round(width * .032)}px Arial`;
+    wrapText(context, data.subtitle, width * .085, y + height * .025, width * .82, height * .045);
+    context.fillStyle = accent; context.font = `bold ${Math.round(width * .023)}px Arial`;
+    context.fillText(data.footer || "", width * .08, height * .95, width * .75);
+    context.fillText(`${index + 1}/${pages.length}`, width * .86, height * .95);
+  };
+  if (data.photo) {
+    await new Promise(resolve => {
+      const image = new Image(); image.crossOrigin = "anonymous";
+      image.onload = () => { context.globalAlpha = .24; context.drawImage(image, 0, 0, width, height); context.globalAlpha = 1; paint(); resolve(); };
+      image.onerror = () => { paint(); resolve(); }; image.src = data.photo;
+    });
+  } else paint();
+  return canvas;
+}
+async function exportPages(all) {
+  const buttons = [$("#exportCurrent"), $("#exportAll2"), $("#exportAll")].filter(Boolean);
+  buttons.forEach(button => button.disabled = true);
+  try {
+    const indices = all && mode === "carousel" ? pages.map((_, index) => index) : [current];
+    const extension = $("#exportFormat").value === "jpeg" ? "jpeg" : "png";
+    if (all && window.JSZip) {
+      const zip = new JSZip();
+      for (const index of indices) {
+        const canvas = await canvasForPage(pages[index], index);
+        const data = canvas.toDataURL(extension === "jpeg" ? "image/jpeg" : "image/png", .95).split(",")[1];
+        zip.file(`EDG-Studio-page-${index + 1}.${extension}`, data, { base64: true });
+      }
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = "EDG-Studio-carrousel.zip"; anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } else {
+      for (const index of indices) {
+        const canvas = await canvasForPage(pages[index], index);
+        const anchor = document.createElement("a");
+        anchor.href = canvas.toDataURL(extension === "jpeg" ? "image/jpeg" : "image/png", .95);
+        anchor.download = `EDG-Studio-page-${index + 1}.${extension}`; anchor.click();
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+    }
+  } catch (error) { console.error("Export", error); alert("L'export a échoué. Vérifiez les photos importées et réessayez."); }
+  finally { buttons.forEach(button => button.disabled = false); }
+}
+$("#exportCurrent")?.addEventListener("click", () => exportPages(false));
+$("#exportAll2")?.addEventListener("click", () => exportPages(true));
+$("#exportAll")?.addEventListener("click", () => exportPages(true));
+
+onAuthStateChanged(auth, async user => {
+  uid = user?.uid || null;
+  if (user) {
+    $("#authGate")?.classList.add("hidden");
+    if ($("#logoutBtn")) $("#logoutBtn").style.display = "inline-block";
+    await loadCloud();
+    checkReminders();
+    if (reminderInterval) clearInterval(reminderInterval);
+    reminderInterval = setInterval(checkReminders, 60000);
+  } else {
+    $("#authGate")?.classList.remove("hidden");
+    if ($("#logoutBtn")) $("#logoutBtn").style.display = "none";
+    if (reminderInterval) clearInterval(reminderInterval);
+    setCloudStatus("Non connecté");
+  }
+});
+render(); renderPlans(); renderCalendar();

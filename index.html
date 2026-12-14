@@ -26,7 +26,7 @@
 <section class="intro"><div><p class="eyebrow">ESPACE CRÉATIF · VERSION 02</p><h1>Vos idées prennent<br><i>forme.</i></h1><p>Un atelier pour concevoir des publications, carrousels et supports de communication avec une identité cohérente.</p></div><div class="intro-meta"><span>01 — CONCEVOIR</span><span>02 — PERSONNALISER</span><span>03 — EXPORTER</span></div></section>
 <section id="create" class="editor-shell">
 <div class="left">
-<div class="format-row"><button class="format selected" data-format="social"><b>Réseaux sociaux</b><small>Post · Carrousel · Story</small></button><button class="format" data-format="flyer"><b>Flyer</b><small>A6 · A5 · A4</small></button><button class="format" data-format="slide"><b>Diapo</b><small>Présentation 16:9</small></button><button class="format" data-format="text"><b>Document</b><small>Communiqué · Article</small></button></div>
+<div class="format-row"><button class="format selected" data-format="social"><b>Réseaux sociaux</b><small>Post · Carrousel · Story</small></button><button class="format" data-format="flyer"><b>Flyer</b><small>A6 · A5 · A4</small></button><button class="format" data-format="slide"><b>Diapo</b><small>Présentation 16:9</small></button><button class="format" data-format="square"><b>Post carré</b><small>1080 × 1080</small></button><button class="format" data-format="story"><b>Story / Reel</b><small>1080 × 1920</small></button><button class="format" data-format="text"><b>Document</b><small>Communiqué · Article</small></button></div>
 <div class="mode-row"><button class="mode selected" data-mode="single">Une seule page</button><button class="mode" data-mode="carousel">Carrousel multipage</button></div>
 <div class="starter"><b>Commencer avec :</b><button data-template="explain">Sujet expliqué</button><button data-template="event">Événement</button><button data-template="action">Action</button><button data-template="quote">Citation</button><button data-template="free">Page libre</button></div>
 <div class="canvas-wrap"><div id="artboard" class="artboard theme-blue">
@@ -68,7 +68,7 @@
 </div>
 <div class="tabpane" id="pane-publish">
 <div class="checkline"><span>Contrôle de la charte</span><strong id="brandCheck">✓ Conforme</strong></div><p class="hint">Prévisualisez chaque page avant export. Les publications sur les réseaux restent manuelles.</p>
-<label for="captionInput">Légende de publication</label><textarea id="captionInput" rows="6" placeholder="Rédigez votre légende et vos hashtags…"></textarea><button id="copyCaption" class="outline">Copier la légende</button>
+<label for="captionInput">Légende de publication</label><textarea id="captionInput" rows="5" placeholder="Rédigez votre légende…"></textarea><label for="hashtagsInput">Hashtags</label><input id="hashtagsInput" placeholder="#Narbonne #Engagement #Environnement"><button id="copyCaption" class="outline">Copier légende + hashtags</button>
 <label for="exportFormat">Format d'export</label><select id="exportFormat"><option value="png">PNG — qualité maximale</option><option value="jpeg">JPEG</option></select>
 <button id="exportCurrent" class="btn dark full">Exporter cette page</button><button id="exportAll2" class="btn primary full">Exporter toutes les pages</button>
 </div>
@@ -77,13 +77,14 @@
 <section id="library" class="below"><p class="eyebrow">BIBLIOTHÈQUE CRÉATIVE</p><h2>Des bases pour démarrer.</h2><p>Choisissez une intention, puis personnalisez le texte, la composition et les couleurs.</p></section>
 <section id="brand" class="below brand-guide"><p class="eyebrow">IDENTITÉ VISUELLE</p><h2>Une charte, plusieurs expressions.</h2><div class="palette"><span>#173B67</span><span>#FFFFFF</span><span>#C83D49</span><span>#24734F</span><span>#EAF0F6</span></div></section>
 <section id="schedule" class="below schedule">
-<p class="eyebrow">ORGANISATION ÉDITORIALE</p><h2>Planifier une publication.</h2>
+<p class="eyebrow">ORGANISATION ÉDITORIALE</p><h2>Calendrier éditorial.</h2><p>Planifiez vos contenus et recevez un rappel dans le navigateur lorsque le site est ouvert.</p>
+<div class="calendar-toolbar"><button id="calendarPrev" class="outline" type="button">←</button><strong id="calendarMonth">Mois</strong><button id="calendarNext" class="outline" type="button">→</button><button id="calendarToday" class="outline" type="button">Aujourd’hui</button><button id="enableReminders" class="btn primary" type="button">Activer les rappels</button></div><div id="editorialCalendar" class="editorial-calendar" aria-label="Calendrier éditorial"></div>
 <div class="schedule-grid">
 <div><label for="planDate">Date prévue</label><input id="planDate" type="date"></div>
 <div><label for="planTime">Heure</label><input id="planTime" type="time"></div>
 <div><label for="planTitle">Nom de la publication</label><input id="planTitle" placeholder="Ex. Retour sur l'action citoyenne"></div>
 <button id="savePlan" class="btn dark">Ajouter au calendrier</button>
-</div><div id="plannedList" class="planned-list"><p class="hint">Aucune publication planifiée pour le moment.</p></div>
+</div><h3>Publications prévues</h3><div id="plannedList" class="planned-list"><p class="hint">Aucune publication planifiée pour le moment.</p></div><p id="reminderStatus" class="hint" aria-live="polite">Les rappels du navigateur sont désactivés.</p>
 </section>
 <footer>EDG STUDIO <span>Créer avec cohérence. Communiquer avec impact.</span></footer>
 </main>
