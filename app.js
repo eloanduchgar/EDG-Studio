@@ -29,7 +29,11 @@ function page(){return pages[current]}
 function setCloudStatus(s){$("#cloudState").textContent=s}
 function showAuthError(message){$("#authError").textContent=message}
 function authMessage(err){
- const map={"auth/invalid-email":"Adresse e-mail invalide.","auth/user-not-found":"Aucun compte ne correspond à cette adresse.","auth/wrong-password":"Mot de passe incorrect.","auth/invalid-credential":"Adresse e-mail ou mot de passe incorrect.","auth/email-already-in-use":"Cette adresse e-mail est déjà utilisée.","auth/weak-password":"Le mot de passe doit contenir au moins 6 caractères.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","auth/network-request-failed":"Connexion Internet indisponible.","auth/api-key-not-valid-please-pass-a-valid-api-key":"Clé API Firebase invalide : vérifiez la configuration de l'application Web dans Firebase."};
+ const map={"auth/invalid-email":"Adresse e-mail invalide.","auth/user-not-found":"Aucun compte ne correspond à cette adresse.","auth/wrong-password":"Mot de passe incorrect.","auth/invalid-credential":"Adresse e-mail ou mot de passe incorrect.","auth/email-already-in-use":"Cette adresse e-mail est déjà utilisée.","auth/weak-password":"Le mot de passe doit contenir au moins 6 caractères.","auth/too-many-requests":"Trop de tentatives. Réessayez plus tard.","auth/network-request-failed":"Connexion Internet indisponible.","auth/api-key-not-valid-please-pass-a-valid-api-key":"Clé API Firebase invalide : vérifiez la configuration de l'application Web dans Firebase.",
+ "auth/operation-not-allowed":"Activez la connexion par e-mail et mot de passe dans Firebase Authentication.",
+ "auth/unauthorized-domain":"Ajoutez le domaine de ce site dans Authentication > Paramètres > Domaines autorisés.",
+ "permission-denied":"Accès refusé par Firestore : vérifiez que les règles Firestore ont été publiées.",
+ "storage/unauthorized":"Envoi refusé par Firebase Storage : vérifiez les règles Storage et le compte connecté."};
  return map[err.code]||`Erreur : ${err.message||err.code||"inconnue"}`;
 }
 $("#authToggle").onclick=()=>{isSignup=!isSignup;$("#authTitle").textContent=isSignup?"Créer un compte EDG Studio":"Connexion à EDG Studio";$("#authSubmit").textContent=isSignup?"Créer mon compte":"Se connecter";$("#authToggle").textContent=isSignup?"J'ai déjà un compte":"Créer un compte";$("#authPassword").autocomplete=isSignup?"new-password":"current-password";showAuthError("")};
@@ -54,6 +58,8 @@ async function loadCloud(){
    if(Array.isArray(d.plans))plans=d.plans;
    if(typeof d.caption==="string")$("#captionInput").value=d.caption;
    if(d.mode)mode=d.mode;if(d.format)format=d.format;
+   $$(".format").forEach(b=>b.classList.toggle("selected",b.dataset.format===format));
+   $$(".mode").forEach(b=>b.classList.toggle("selected",b.dataset.mode===mode));
    render();renderPlans();
   }else await saveCloud();
   setCloudStatus("Synchronisé avec Firebase");
@@ -78,6 +84,8 @@ async function saveCloud(){
 function render(){
  const p=page(),art=$("#artboard"),t=themes[p.theme]||themes.republic;
  art.className=`artboard ${t.cls} layout-${p.layout} bg-${p.bg}`;
+ art.style.aspectRatio = format==="slide" ? "16 / 9" : (format==="flyer" || format==="text" ? "0.707 / 1" : "4 / 5");
+ art.style.maxWidth = format==="slide" ? "720px" : "520px";
  art.style.setProperty("--accent",p.customAccent||t.accent);
  art.style.setProperty("--photo",p.photo?`url("${p.photo}")`:"none");
  art.style.setProperty("--photo-opacity",p.photo?".24":"0");
@@ -106,8 +114,8 @@ $$("#backgrounds button").forEach(b=>b.onclick=()=>set("bg",b.dataset.bg));
 $$("#pageTypes button").forEach(b=>b.onclick=()=>set("type",b.dataset.type));
 $$("[data-sticker]").forEach(b=>b.onclick=()=>set("sticker",b.dataset.sticker));
 $("#stickerText").onchange=e=>set("sticker",e.target.value);
-$$(".format").forEach(b=>b.onclick=()=>{$$(".format").forEach(x=>x.classList.toggle("selected",x===b));format=b.dataset.format;scheduleSave()});
-$$(".mode").forEach(b=>b.onclick=()=>{$$(".mode").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;scheduleSave()});
+$$(".format").forEach(b=>b.onclick=()=>{$$(".format").forEach(x=>x.classList.toggle("selected",x===b));format=b.dataset.format;render();scheduleSave()});
+$$(".mode").forEach(b=>b.onclick=()=>{$$(".mode").forEach(x=>x.classList.toggle("selected",x===b));mode=b.dataset.mode;$("#pageCounter").textContent=mode==="carousel"?`Page ${current+1} sur ${pages.length}`:"Page unique";scheduleSave()});
 $$("[data-template]").forEach(b=>b.onclick=()=>{const presets={explain:["ON T'EXPLIQUE","Le sujet en\nquelques pages","Fais glisser pour comprendre."],event:["RENDEZ-VOUS","Un événement\nà ne pas manquer","Date · heure · lieu"],action:["PASSER À L'ACTION","Agir ici,\nmaintenant.","Une initiative concrète près de chez vous."],quote:["À RETENIR","Une idée\nà partager.","Une citation ou un message fort."],free:["EDG STUDIO","Votre message\nici.","Personnalisez cette page librement."]};let a=presets[b.dataset.template];Object.assign(page(),{kicker:a[0],title:a[1],subtitle:a[2]});render();scheduleSave()});
 $("#addPage").onclick=()=>{pages.splice(current+1,0,{...page(),title:"Nouvelle\npage",subtitle:"Ajoutez votre contenu.",type:"Contenu",photo:""});current++;render();scheduleSave()};
 $("#duplicatePage").onclick=()=>{pages.splice(current+1,0,{...page()});current++;render();scheduleSave()};
