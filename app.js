@@ -3,14 +3,25 @@ import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWith
 import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // 1) Remplace les valeurs ci-dessous par la configuration de TON projet Firebase.
-const firebaseConfig = {
-  apiKey: "AIzaSyCzn_gvDYeSQWm85rmi1ciageHR_HFPa8",
-  authDomain: "edg-studio-6deaf.firebaseapp.com",
-  projectId: "edg-studio-6deaf",
-  storageBucket: "edg-studio-6deaf.firebasestorage.app",
-  messagingSenderId: "943540013148",
-  appId: "1:943540013148:web:17a6ad20b6d33669123e99"
-};
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyBfLNLuEfeb3e9MOg1q0PSR-9_G7pbv5CM",
+    authDomain: "edg-studio-6deaf.firebaseapp.com",
+    projectId: "edg-studio-6deaf",
+    storageBucket: "edg-studio-6deaf.firebasestorage.app",
+    messagingSenderId: "943540013148",
+    appId: "1:943540013148:web:4fdd35880f685f01123e99"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+</script>
 const configured = true;
 const $ = id => document.getElementById(id);
 let auth, db, currentUser, posts=[], monthCursor=new Date(), selectedDate=null, reminderTimer=null;
