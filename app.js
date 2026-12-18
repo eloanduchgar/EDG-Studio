@@ -175,6 +175,7 @@ function render() {
   $("#fontSelect").value = data.font || "condensed";
   $$(".style-choice").forEach(button => button.classList.toggle("chosen", button.dataset.style === data.theme));
   renderElements();
+  renderVisualElements(data, artboard);
   $$("#layouts button").forEach(button => button.classList.toggle("active", button.dataset.layout === data.layout));
   $$("#backgrounds button").forEach(button => button.classList.toggle("active", button.dataset.bg === data.bg));
   $$("#pageTypes button").forEach(button => button.classList.toggle("active", button.dataset.type === data.type));
@@ -185,6 +186,29 @@ function render() {
   $$("#thumbs .thumb").forEach(button => button.addEventListener("click", () => { current = Number(button.dataset.index); render(); }));
   $("#brandCheck").textContent = "✓ Charte appliquée";
   scheduleSave();
+}
+function renderVisualElements(data, artboard) {
+  artboard.querySelector(".export-elements-layer")?.remove();
+  const items = data.elements || [];
+  if (!items.length) return;
+  const layer = document.createElement("div");
+  layer.className = "export-elements-layer";
+  layer.setAttribute("aria-hidden", "true");
+  items.forEach(el => {
+    const node = document.createElement("div");
+    node.className = `export-element export-element-${el.kind || "text"}`;
+    node.textContent = el.kind === "circle" || el.kind === "rect" || el.kind === "line" ? "" : (el.text || (el.kind === "arrow" ? "↗" : "✳"));
+    node.style.left = `${Number(el.x ?? 50)}%`;
+    node.style.top = `${Number(el.y ?? 50)}%`;
+    node.style.color = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67";
+    node.style.setProperty("--element-size", `${Math.max(1, Number(el.size) || 8)}%`);
+    if (el.kind === "badge") {
+      node.style.backgroundColor = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67";
+      node.style.color = "#fff";
+    }
+    layer.append(node);
+  });
+  artboard.append(layer);
 }
 function renderElements(){
  const host=$("#elementList"), editor=$("#elementEditor"), list=page().elements||[]; if(!host)return;
@@ -268,81 +292,12 @@ $("#photoInput")?.addEventListener("change", async event => {
     render(); setCloudStatus("Photo enregistrée sur cet appareil");
   } catch (error) { console.error("Photo locale",error); alert("Impossible de traiter cette image sur cet appareil."); }
 });
-["photoFit", "photoPosition", "photoZoom", "photoX", "photoY"].forEach(id => {
-  ["input", "change"].forEach(type => {
-    $("#" + id)?.addEventListener(type, event => {
-      const key = id;
-      rememberHistory();
-
-      page()[key] = ["photoZoom", "photoX", "photoY"].includes(key)
-        ? Number(event.target.value)
-        : event.target.value;
-
-      render();
-      scheduleSave();
-    });
-  });
-});
-// Déplacement direct de la photo dans le visuel
-const artboard = $("#artboard");
-
-let photoDragging = false;
-let dragStartX = 0;
-let dragStartY = 0;
-let initialPhotoX = 50;
-let initialPhotoY = 50;
-
-artboard?.addEventListener("pointerdown", event => {
-  if (!page().photo) return;
-
-  photoDragging = true;
-  dragStartX = event.clientX;
-  dragStartY = event.clientY;
-  initialPhotoX = Number(page().photoX ?? 50);
-  initialPhotoY = Number(page().photoY ?? 50);
-
-  artboard.setPointerCapture(event.pointerId);
-  artboard.classList.add("photo-dragging");
-  event.preventDefault();
-});
-
-artboard?.addEventListener("pointermove", event => {
-  if (!photoDragging || !page().photo) return;
-
-  const rect = artboard.getBoundingClientRect();
-  const zoom = Math.max(100, Number(page().photoZoom) || 100) / 100;
-
-  const dx = event.clientX - dragStartX;
-  const dy = event.clientY - dragStartY;
-
-  page().photoX = Math.max(0, Math.min(100,
-    initialPhotoX - (dx / (rect.width * (zoom - 1 || 1))) * 100
-  ));
-
-  page().photoY = Math.max(0, Math.min(100,
-    initialPhotoY - (dy / (rect.height * (zoom - 1 || 1))) * 100
-  ));
-
-  $("#photoX").value = page().photoX;
-  $("#photoY").value = page().photoY;
-
-  artboard.style.setProperty(
-    "--photo-position",
-    `${page().photoX}% ${page().photoY}%`
-  );
-});
-
-function stopPhotoDrag() {
-  if (!photoDragging) return;
-
-  photoDragging = false;
-  artboard?.classList.remove("photo-dragging");
-  scheduleSave();
-}
-
-artboard?.addEventListener("pointerup", stopPhotoDrag);
-artboard?.addEventListener("pointercancel", stopPhotoDrag);
-
+["photoFit", "photoPosition", "photoZoom"].forEach(id => ["input", "change"].forEach(type => $("#" + id)?.addEventListener(type, event => {
+  rememberHistory();
+  const key = id === "photoFit" ? "photoFit" : id === "photoPosition" ? "photoPosition" : "photoZoom";
+  page()[key] = id === "photoZoom" ? Number(event.target.value) : event.target.value;
+  render(); scheduleSave();
+})));
 $("#removePhoto")?.addEventListener("click", () => { rememberHistory(); page().photo = ""; render(); scheduleSave(); });
 $("#captionInput")?.addEventListener("input", scheduleSave);
 $("#hashtagsInput")?.addEventListener("input", scheduleSave);
@@ -462,69 +417,37 @@ function wrapText(context, text, x, y, maxWidth, lineHeight) {
   if (line) context.fillText(line, x, y);
 }
 async function canvasForPage(data, index) {
+  // L'export est une capture du même artboard DOM que celui affiché à l'écran.
+  // Ainsi, aperçu et fichier exporté partagent le même moteur de rendu.
+  if (!window.htmlToImage?.toCanvas) {
+    throw new Error("Le moteur de capture graphique n'est pas chargé.");
+  }
   const [width, height] = exportDimensions();
-  const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
-  const context = canvas.getContext("2d");
-  const theme = themes[data.theme] || themes.republic;
-  context.fillStyle = theme.bg; context.fillRect(0, 0, width, height);
-  const paint = () => {
-    const accent = data.customAccent || theme.accent;
-    context.fillStyle = accent; context.fillRect(width * .075, height * .065, width * .29, height * .012);
-    context.fillStyle = data.theme === "impact" ? "#ffffff" : "#142b40";
-    context.font = `700 ${Math.round(width * .024)}px Arial`; context.fillText(data.kicker || "", width * .08, height * .105, width * .8);
-    context.fillStyle = accent; context.globalAlpha = .12; context.beginPath(); context.arc(width * .88, height * .42, width * .31, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1;
-    const family = ({ condensed: "Impact,Arial Narrow,sans-serif", space: "Arial,sans-serif", serif: "Georgia,serif", sans: "Arial,sans-serif" })[data.font || "condensed"];
-    context.fillStyle = data.theme === "impact" ? "#fff" : "#142b40";
-    let fontSize = Math.round(width * (["story","fbstory"].includes(format) ? .105 : .095));
-    context.font = `900 ${fontSize}px ${family}`;
-    let y = height * (["story","fbstory"].includes(format) ? .38 : .39);
-    const lines = safeText(data.title).split("\n");
-    lines.forEach(line => { wrapText(context, line, width * .08, y, width * .84, fontSize * 1.08); y += fontSize * 1.1; });
-    context.fillStyle = data.theme === "impact" ? "#fff" : "#263d4d";
-    context.font = `${Math.round(width * .032)}px Arial`;
-    wrapText(context, data.subtitle, width * .085, y + height * .025, width * .82, height * .045);
-    context.fillStyle = accent; context.font = `bold ${Math.round(width * .023)}px Arial`;
-    const socialTag = [$("#instagramHandle")?.value ? "@" + $("#instagramHandle").value.replace(/^@/, "") : "", $("#facebookHandle")?.value ? "FB · " + $("#facebookHandle").value : ""].filter(Boolean).join("  ·  ");
-    context.fillText([data.footer || "", socialTag].filter(Boolean).join("   |   "), width * .08, height * .95, width * .78);
-    context.fillText(`${index + 1}/${pages.length}`, width * .88, height * .95);
-    (data.elements||[]).forEach(el=>{const x=width*(Number(el.x??50)/100), y=height*(Number(el.y??50)/100), size=width*(Number(el.size||8)/100);context.save();context.fillStyle=el.color||accent;context.strokeStyle=el.color||accent;context.lineWidth=Math.max(3,size*.08);context.textAlign="center";context.textBaseline="middle";
-      if(el.kind==="circle"){context.beginPath();context.arc(x,y,size,0,Math.PI*2);context.fill();}
-      else if(el.kind==="rect"||el.kind==="badge"){const w=size*(el.kind==="badge"?2.8:2),h=size*.8;context.fillRect(x-w/2,y-h/2,w,h);if(el.kind==="badge"&&el.text){context.fillStyle="#fff";context.font=`bold ${Math.max(14,h*.48)}px Arial`;context.fillText(el.text,x,y,w*.9);}}
-      else if(el.kind==="line"){context.beginPath();context.moveTo(x-size*2,y);context.lineTo(x+size*2,y);context.stroke();}
-      else {context.font=`bold ${Math.max(18,size*2)}px Arial`;context.fillText(el.text|| (el.kind==="arrow"?"↗":"✳"),x,y);}
-      context.restore();});
-  };
-  if (data.photo) {
-    await new Promise(resolve => {
-      const image = new Image();
-      image.onload = () => {
-        const fit = data.photoFit || "cover";
-        const zoom = Math.max(100, Number(data.photoZoom) || 100) / 100;
-        const pos = data.photoPosition || "center";
-        let dw = width, dh = height, dx = 0, dy = 0;
-        if (fit === "stretch") { dw = width; dh = height; }
-        else if (fit === "contain") { const scale = Math.min(width/image.width, height/image.height); dw=image.width*scale; dh=image.height*scale; }
-        else { const scale = Math.max(width/image.width, height/image.height) * zoom; dw=image.width*scale; dh=image.height*scale; }
-        const horizontal = (Number(data.photoX ?? 50))/100;
-        const vertical = (Number(data.photoY ?? 50))/100;
-        dx = (width-dw)*horizontal; dy = (height-dh)*vertical;
-        context.save(); context.globalAlpha = Math.max(.05,Math.min(1,Number(data.photoOpacity ?? 24)/100));
-        context.translate(width/2,height/2); context.rotate((Number(data.photoRotation)||0)*Math.PI/180); context.drawImage(image, dx-width/2, dy-height/2, dw, dh); context.restore(); paint(); resolve();
-      };
-      image.onerror = () => { paint(); resolve(); }; image.src = data.photo;
-    });
-  } else paint();
-  return canvas;
+  const artboard = $("#artboard");
+  if (!artboard) throw new Error("Aperçu introuvable.");
+  if (document.fonts?.ready) await document.fonts.ready;
+  return window.htmlToImage.toCanvas(artboard, {
+    width, height, canvasWidth: width, canvasHeight: height, pixelRatio: 1,
+    backgroundColor: (themes[data.theme] || themes.republic).bg,
+    style: {
+      width: `${width}px`, height: `${height}px`,
+      maxWidth: `${width}px`, aspectRatio: `${width} / ${height}`
+    }
+  });
 }
 async function exportPages(all) {
   const buttons = [$("#exportCurrent"), $("#exportAll2"), $("#exportAll")].filter(Boolean);
   buttons.forEach(button => button.disabled = true);
+  const originalCurrent = current;
   try {
     const indices = all && mode === "carousel" ? pages.map((_, index) => index) : [current];
     const extension = $("#exportFormat").value === "jpeg" ? "jpeg" : "png";
     if (all && window.JSZip) {
       const zip = new JSZip();
       for (const index of indices) {
+        current = index;
+        render();
+        await new Promise(resolve => requestAnimationFrame(() => resolve()));
         const canvas = await canvasForPage(pages[index], index);
         const data = canvas.toDataURL(extension === "jpeg" ? "image/jpeg" : "image/png", .95).split(",")[1];
         zip.file(`EDG-Studio-page-${index + 1}.${extension}`, data, { base64: true });
@@ -535,6 +458,9 @@ async function exportPages(all) {
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     } else {
       for (const index of indices) {
+        current = index;
+        render();
+        await new Promise(resolve => requestAnimationFrame(() => resolve()));
         const canvas = await canvasForPage(pages[index], index);
         const anchor = document.createElement("a");
         anchor.href = canvas.toDataURL(extension === "jpeg" ? "image/jpeg" : "image/png", .95);
@@ -543,7 +469,11 @@ async function exportPages(all) {
       }
     }
   } catch (error) { console.error("Export", error); alert("L'export a échoué. Vérifiez les photos importées et réessayez."); }
-  finally { buttons.forEach(button => button.disabled = false); }
+  finally {
+    current = originalCurrent;
+    render();
+    buttons.forEach(button => button.disabled = false);
+  }
 }
 $("#exportCurrent")?.addEventListener("click", () => exportPages(false));
 $("#exportAll2")?.addEventListener("click", () => exportPages(true));

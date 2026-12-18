@@ -57,12 +57,12 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 .doleance-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);gap:22px;margin-top:22px;align-items:start}.doleance-form,.report-panel{background:#f8faf9;border:1px solid var(--line);border-radius:12px;padding:18px}.doleance-form textarea{min-height:75px}.doleance-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.report-panel{position:sticky;top:15px}.report-head{display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:1px;color:var(--muted)}.report-head span{letter-spacing:0}.report-preview{background:#fff;border:1px solid #e0e5e2;border-radius:8px;padding:22px;margin:15px 0;min-height:250px;line-height:1.55}.report-preview h3{margin-top:0;color:var(--navy)}.report-preview h4{margin:18px 0 5px;color:var(--navy);font-size:12px}.report-preview p{font-size:12px;white-space:normal}.report-disclaimer{border-top:1px solid var(--line);padding-top:12px;color:#77848b;font-style:italic}.doleance-list{display:grid;gap:8px;margin-top:12px}.doleance-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px;background:#fff;border:1px solid var(--line);border-radius:8px}.doleance-row b{font-size:11px}.doleance-row small{font-size:10px;color:var(--muted)}.photo-controls input[type=range]{accent-color:#173b67;cursor:ew-resize}.artboard{touch-action:pan-y}.artboard:before{pointer-events:none}.auth-toggle{display:none!important}
 @media(max-width:900px){.doleance-grid{grid-template-columns:1fr}.report-panel{position:static}}@media(max-width:560px){.doleance-row{grid-template-columns:1fr 1fr}.doleance-row b,.doleance-row small{grid-column:1/-1}.doleance-row button{width:100%}.doleance-actions>*{flex:1}}
 
-#artboard {
-  cursor: grab;
-  touch-action: none;
-}
-
-#artboard.photo-dragging {
-  cursor: grabbing;
-  user-select: none;
-}
+/* Les éléments ajoutés sont visibles dans l'aperçu et dans l'export. */
+#artboard{position:relative}
+.export-elements-layer{position:absolute;inset:0;z-index:5;pointer-events:none}
+.export-element{position:absolute;transform:translate(-50%,-50%);font-family:"DM Sans",sans-serif;font-weight:800;text-align:center;line-height:1.05;max-width:80%;overflow-wrap:anywhere}
+.export-element-text,.export-element-star,.export-element-arrow{font-size:var(--element-size);font-size:clamp(12px,calc(var(--element-size) * 1.8),72px)}
+.export-element-circle{width:var(--element-size);aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.85}
+.export-element-rect{width:calc(var(--element-size) * 2);height:calc(var(--element-size) * .8);background:currentColor}
+.export-element-badge{padding:.45em .7em;border-radius:5px;font-size:clamp(10px,calc(var(--element-size) * 1.1),28px);white-space:nowrap}
+.export-element-line{width:calc(var(--element-size) * 4);height:3px;background:currentColor}
