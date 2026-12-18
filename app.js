@@ -433,13 +433,18 @@ async function canvasForPage(data, index) {
     throw new Error("L'aperçu n'a pas de dimensions exploitables.");
   }
 
+  // Capturer directement à la résolution finale : capturer à 1x puis
+  // agrandir une miniature rend les textes et les détails flous.
+  const exportScale = Math.max(width / previewRect.width, height / previewRect.height);
   const previewCanvas = await window.htmlToImage.toCanvas(artboard, {
-    pixelRatio: 1,
-    backgroundColor: (themes[data.theme] || themes.republic).bg
+    pixelRatio: exportScale,
+    backgroundColor: (themes[data.theme] || themes.republic).bg,
+    cacheBust: true
   });
 
-  // Sortie aux dimensions exactes du format choisi, sans modifier la
-  // composition, le cadrage ou les proportions visibles dans l'éditeur.
+  // Conserver les dimensions exactes du format demandé. Le rendu est déjà
+  // capturé en haute définition ; ce redimensionnement ne sert qu'à corriger
+  // un éventuel écart d'arrondi d'un pixel.
   const output = document.createElement("canvas");
   output.width = width;
   output.height = height;
