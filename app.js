@@ -417,8 +417,9 @@ function wrapText(context, text, x, y, maxWidth, lineHeight) {
   if (line) context.fillText(line, x, y);
 }
 async function canvasForPage(data, index) {
-  // L'export est une capture du même artboard DOM que celui affiché à l'écran.
-  // Ainsi, aperçu et fichier exporté partagent le même moteur de rendu.
+  // Capturer l'artboard dans ses dimensions réelles d'aperçu, puis le
+  // mettre à l'échelle vers le format final. Ne pas redimensionner le DOM
+  // cloné : les règles CSS (max-width, clamp, vw) changeraient la mise en page.
   if (!window.htmlToImage?.toCanvas) {
     throw new Error("Le moteur de capture graphique n'est pas chargé.");
   }
@@ -426,14 +427,28 @@ async function canvasForPage(data, index) {
   const artboard = $("#artboard");
   if (!artboard) throw new Error("Aperçu introuvable.");
   if (document.fonts?.ready) await document.fonts.ready;
-  return window.htmlToImage.toCanvas(artboard, {
-    width, height, canvasWidth: width, canvasHeight: height, pixelRatio: 1,
-    backgroundColor: (themes[data.theme] || themes.republic).bg,
-    style: {
-      width: `${width}px`, height: `${height}px`,
-      maxWidth: `${width}px`, aspectRatio: `${width} / ${height}`
-    }
+
+  const previewRect = artboard.getBoundingClientRect();
+  if (!previewRect.width || !previewRect.height) {
+    throw new Error("L'aperçu n'a pas de dimensions exploitables.");
+  }
+
+  const previewCanvas = await window.htmlToImage.toCanvas(artboard, {
+    pixelRatio: 1,
+    backgroundColor: (themes[data.theme] || themes.republic).bg
   });
+
+  // Sortie aux dimensions exactes du format choisi, sans modifier la
+  // composition, le cadrage ou les proportions visibles dans l'éditeur.
+  const output = document.createElement("canvas");
+  output.width = width;
+  output.height = height;
+  const context = output.getContext("2d");
+  if (!context) throw new Error("Impossible de préparer l'image exportée.");
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(previewCanvas, 0, 0, width, height);
+  return output;
 }
 async function exportPages(all) {
   const buttons = [$("#exportCurrent"), $("#exportAll2"), $("#exportAll")].filter(Boolean);
