@@ -66,3 +66,29 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 .export-element-rect{width:calc(var(--element-size) * 2);height:calc(var(--element-size) * .8);background:currentColor}
 .export-element-badge{padding:.45em .7em;border-radius:5px;font-size:clamp(10px,calc(var(--element-size) * 1.1),28px);white-space:nowrap}
 .export-element-line{width:calc(var(--element-size) * 4);height:3px;background:currentColor}
+
+/* Éditeur libre d'images et gestion des calques */
+.export-elements-layer{position:absolute;inset:0;z-index:5;pointer-events:none}
+.export-element{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;cursor:move;user-select:none}
+.export-element-image{display:block;max-width:none;max-height:none;object-fit:contain;filter:none}
+.export-element-text,.export-element-star,.export-element-arrow{font-family:"DM Sans",sans-serif;font-weight:800;text-align:center;line-height:1.05;max-width:80%;overflow-wrap:anywhere;font-size:clamp(12px,calc(var(--element-size) * 1.8),72px)}
+.export-element-circle{width:var(--element-size);aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.85}
+.export-element-rect{width:calc(var(--element-size) * 2);height:calc(var(--element-size) * .8);background:currentColor}
+.export-element-badge{padding:.45em .7em;border-radius:5px;font-size:clamp(10px,calc(var(--element-size) * 1.1),28px);white-space:nowrap}
+.export-element-line{width:calc(var(--element-size) * 4);height:3px;background:currentColor}
+.element-layers{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.element-layers .chip{font-size:12px;padding:8px 10px}
+
+/* EDG Studio — sélection et transformation des objets */
+.export-elements-layer{position:absolute;inset:0;z-index:5;pointer-events:none}
+.export-element{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;cursor:move;user-select:none}
+.export-element-image{display:block;max-width:none;max-height:none;object-fit:contain;filter:none}
+.export-element.is-locked{cursor:not-allowed}
+.export-element.is-selected{outline:2px solid #2d8cff;outline-offset:3px}
+.editor-resize-handle,.editor-rotate-handle{position:absolute;display:block;width:13px;height:13px;border:2px solid #fff;background:#1684ff;border-radius:50%;box-shadow:0 1px 5px #0005;z-index:9999}
+.editor-resize-handle{right:-7px;bottom:-7px;cursor:nwse-resize}
+.editor-rotate-handle{left:50%;top:-24px;transform:translateX(-50%);cursor:grab}
+.editor-rotate-handle:after{content:"";position:absolute;width:2px;height:13px;background:#1684ff;left:4px;top:10px}
+.export-elements-layer .editor-resize-handle,.export-elements-layer .editor-rotate-handle{display:none}
+.element-actions{display:flex;gap:7px;margin:9px 0}
+#elementEditor[hidden]{display:none!important}
