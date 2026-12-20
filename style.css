@@ -211,3 +211,16 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
   .tabs .tab{font-size:9px}
   .art-top,.art-bottom{letter-spacing:.5px}
 }
+
+
+/* Sous-titre multiligne : conserver les retours à la ligne saisis */
+.art-subtitle{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+#subtitleInput{
+  min-height:104px;
+  resize:vertical;
+  white-space:pre-wrap;
+  line-height:1.5;
+}
