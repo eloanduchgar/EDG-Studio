@@ -236,15 +236,26 @@ function renderVisualElements(data, artboard) {
       };
       node.style.color = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67";
       node.style.setProperty("--element-size", `${Math.max(1, Number(el.size) || 8)}%`);
-      if (graphicPaths[el.kind]) {
+      // iOS may render Unicode asterisk/star characters as colored emoji.
+      // Convert legacy text symbols to a real SVG so the design is identical on every device.
+      const legacyAsterisk = el.kind === "text" &&
+        /^[✳✱✴✢✣✥✦✧❇❈❉❊❋✺✻✼✽✾✿*]$/u.test(String(el.text || "").trim());
+      if (graphicPaths[el.kind] || legacyAsterisk) {
         node.classList.add("export-element-vector");
         const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
         svg.setAttribute("viewBox","0 0 100 100");
         svg.setAttribute("width","100%");
         svg.setAttribute("height","100%");
         svg.setAttribute("aria-hidden","true");
-        const shape = document.createElementNS("http://www.w3.org/2000/svg", el.kind==="arrow"||el.kind==="leaf" ? "path" : "g");
-        if (el.kind==="arrow"||el.kind==="leaf") {
+        const isStrokeShape = legacyAsterisk || el.kind==="arrow" || el.kind==="leaf";
+        const shape = document.createElementNS("http://www.w3.org/2000/svg", isStrokeShape ? "path" : "g");
+        if (legacyAsterisk) {
+          shape.setAttribute("d", "M50 4 V96 M4 50 H96 M17.5 17.5 L82.5 82.5 M82.5 17.5 L17.5 82.5");
+          shape.setAttribute("fill","none");
+          shape.setAttribute("stroke","currentColor");
+          shape.setAttribute("stroke-width","5");
+          shape.setAttribute("stroke-linecap","square");
+        } else if (el.kind==="arrow"||el.kind==="leaf") {
           shape.setAttribute("d", el.kind==="arrow" ? "M15 85 L82 18 M42 18 H82 V58" : "M12 82 C12 28 48 8 90 10 C90 52 70 88 20 88 C42 66 58 48 80 26");
           shape.setAttribute("fill","none"); shape.setAttribute("stroke","currentColor"); shape.setAttribute("stroke-width","7"); shape.setAttribute("stroke-linecap","round"); shape.setAttribute("stroke-linejoin","round");
         } else {
