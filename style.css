@@ -325,3 +325,21 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 .art-sticker{width:1em;height:1em;font-size:66px;line-height:1;display:block;color:var(--accent);font-family:inherit;}
 .art-sticker:empty{font-size:clamp(42px,10vw,66px);}
 @media(max-width:600px){.art-sticker:empty{font-size:clamp(42px,10vw,58px);}}
+
+/* Legacy decorative asterisks are rendered as vector artwork on every platform */
+.export-element-vector {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  border: 0 !important;
+  font-family: inherit !important;
+  line-height: 0 !important;
+  color: var(--accent, #bd4650);
+}
+.export-element-vector > svg {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: visible;
+}

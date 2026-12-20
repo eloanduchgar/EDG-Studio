@@ -240,9 +240,10 @@ function renderVisualElements(data, artboard) {
       // Convert legacy text symbols to a real SVG so the design is identical on every device.
       // Normalize emoji presentation selectors before matching legacy decorative glyphs.
       // iOS commonly stores ✳️ as U+2733 + U+FE0F, which the older exact regex missed.
-      const normalizedGlyph = String(el.text || "").trim().replace(/[\uFE0E\uFE0F\u200D]/gu, "");
-      const legacyAsterisk = el.kind === "text" &&
-        /^[✳✱✴✢✣✥✦✧❇❈❉❊❋✺✻✼✽✾✿*]$/u.test(normalizedGlyph);
+      const normalizedGlyph = String(el.text || "").normalize("NFC").replace(/[\uFE0E\uFE0F\u200D\uFE0B]/gu, "").trim();
+      // Match the decorative asterisk even when it is stored with extra whitespace,
+      // an emoji variation selector, or under a legacy/non-text element kind.
+      const legacyAsterisk = /^[✳✱✴✢✣✥✦✧❇❈❉❊❋✺✻✼✽✾✿*]+$/u.test(normalizedGlyph);
       if (graphicPaths[el.kind] || legacyAsterisk) {
         node.classList.add("export-element-vector");
         node.textContent = "";
