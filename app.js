@@ -226,9 +226,36 @@ function renderVisualElements(data, artboard) {
         node.append(placeholder);
       }
     } else {
-      node.textContent = ["circle", "rect", "line"].includes(el.kind) ? "" : (el.text || (el.kind === "arrow" ? "↗" : ""));
+      const graphicPaths = {
+        star: '<polygon points="50,3 61,36 96,36 68,57 79,91 50,70 21,91 32,57 4,36 39,36"/>',
+        sparkle: '<path d="M50 2 C56 30 70 44 98 50 C70 56 56 70 50 98 C44 70 30 56 2 50 C30 44 44 30 50 2Z"/>',
+        diamond: '<polygon points="50,3 94,50 50,97 6,50"/>',
+        flower: '<path d="M50 50 C24 50 20 24 38 20 C48 18 50 32 50 50 C50 24 76 20 80 38 C82 48 68 50 50 50 C76 50 80 76 62 80 C52 82 50 68 50 50 C50 76 24 80 20 62 C18 52 32 50 50 50Z"/><circle cx="50" cy="50" r="8"/>',
+        leaf: '<path d="M12 82 C12 28 48 8 90 10 C90 52 70 88 20 88 C42 66 58 48 80 26"/>',
+        arrow: '<path d="M15 85 L82 18 M42 18 H82 V58"/>'
+      };
       node.style.color = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67";
       node.style.setProperty("--element-size", `${Math.max(1, Number(el.size) || 8)}%`);
+      if (graphicPaths[el.kind]) {
+        node.classList.add("export-element-vector");
+        const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+        svg.setAttribute("viewBox","0 0 100 100");
+        svg.setAttribute("width","100%");
+        svg.setAttribute("height","100%");
+        svg.setAttribute("aria-hidden","true");
+        const shape = document.createElementNS("http://www.w3.org/2000/svg", el.kind==="arrow"||el.kind==="leaf" ? "path" : "g");
+        if (el.kind==="arrow"||el.kind==="leaf") {
+          shape.setAttribute("d", el.kind==="arrow" ? "M15 85 L82 18 M42 18 H82 V58" : "M12 82 C12 28 48 8 90 10 C90 52 70 88 20 88 C42 66 58 48 80 26");
+          shape.setAttribute("fill","none"); shape.setAttribute("stroke","currentColor"); shape.setAttribute("stroke-width","7"); shape.setAttribute("stroke-linecap","round"); shape.setAttribute("stroke-linejoin","round");
+        } else {
+          shape.innerHTML = graphicPaths[el.kind];
+          shape.setAttribute("fill",el.kind==="flower"?"currentColor":"currentColor");
+          if(el.kind==="flower") shape.setAttribute("stroke","currentColor");
+        }
+        svg.append(shape); node.append(svg);
+      } else {
+        node.textContent = ["circle", "rect", "line"].includes(el.kind) ? "" : (el.text || "");
+      }
       if (el.kind === "badge") { node.style.backgroundColor = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67"; node.style.color = "#fff"; }
       if (el.kind === "text") node.style.whiteSpace = "pre-wrap";
     }
@@ -261,7 +288,7 @@ function renderElements(){
   const colorBox=$("#elementTextOptions"); if(colorBox)colorBox.hidden=el.kind==="image";
   const lock=$("#lockElement"); if(lock)lock.textContent=el.locked?"Déverrouiller":"Verrouiller";
 }
-function addElement(kind){rememberHistory();const defaults={text:{text:"Votre texte",size:8},badge:{text:"INFORMATION",size:6},circle:{text:"",size:12},rect:{text:"",size:12},line:{text:"",size:8},star:{text:"",size:8},arrow:{text:"↗",size:9},frame:{text:"Cadre photo",size:30,opacity:100}};page().elements=page().elements||[];page().elements.push({kind,...(defaults[kind]||defaults.text),color:themes[page().theme]?.accent||"#173b67",x:50,y:50,zIndex:Math.max(10,...page().elements.map(e=>Number(e.zIndex)||0))+1});selectedElement=page().elements.length-1;renderElements();render();scheduleSave();}
+function addElement(kind){rememberHistory();const defaults={text:{text:"Votre texte",size:8},badge:{text:"INFORMATION",size:6},circle:{text:"",size:12},rect:{text:"",size:12},line:{text:"",size:8},star:{text:"",size:8},sparkle:{text:"",size:8},flower:{text:"",size:10},leaf:{text:"",size:9},diamond:{text:"",size:8},arrow:{text:"",size:9},frame:{text:"Cadre photo",size:30,opacity:100}};page().elements=page().elements||[];page().elements.push({kind,...(defaults[kind]||defaults.text),color:themes[page().theme]?.accent||"#173b67",x:50,y:50,zIndex:Math.max(10,...page().elements.map(e=>Number(e.zIndex)||0))+1});selectedElement=page().elements.length-1;renderElements();render();scheduleSave();}
 function updateSelectedElement(id,value){const el=page().elements?.[selectedElement];if(!el)return;rememberHistory();const keys={elementText:"text",elementColor:"color",elementSize:"size",elementX:"x",elementY:"y",elementRotation:"rotation",elementOpacity:"opacity"};el[keys[id]]=["elementSize","elementX","elementY","elementRotation","elementOpacity"].includes(id)?Number(value):value;renderElements();render();scheduleSave();}
 $$('[data-add-element]').forEach(b=>b.addEventListener('click',()=>addElement(b.dataset.addElement)));
 ["elementText","elementColor","elementSize","elementX","elementY","elementRotation","elementOpacity"].forEach(id=>["input","change"].forEach(evt=>$("#"+id)?.addEventListener(evt,e=>updateSelectedElement(id,e.target.value))));
