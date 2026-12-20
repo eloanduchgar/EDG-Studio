@@ -32,7 +32,7 @@ const defaultPage = () => ({
   kicker: "ENGAGEMENT CITOYEN", title: "Agir\nensemble.",
   subtitle: "Des initiatives concrètes pour demain.",
   footer: "EDG · ENGAGEMENT & INITIATIVES", theme: "republic",
-  layout: "bands", bg: "solid", sticker: "✳", type: "Couverture", photo: "", photoFit: "cover", photoPosition: "center", photoZoom: 100, photoX:50, photoY:50, photoOpacity:24, photoRotation:0, font: "condensed", elements: []
+  layout: "bands", bg: "solid", sticker: "", type: "Couverture", photo: "", photoFit: "cover", photoPosition: "center", photoZoom: 100, photoX:50, photoY:50, photoOpacity:24, photoRotation:0, font: "condensed", elements: []
 });
 let pages = [defaultPage()], current = 0, mode = "single", format = "social", selectedElement = -1;
 let plans = [], uid = null, saveTimer = null;
@@ -195,10 +195,12 @@ function renderVisualElements(data, artboard) {
   layer.className = "export-elements-layer";
   layer.setAttribute("aria-hidden", "true");
   items.forEach((el, index) => {
-    const node = document.createElement(el.kind === "image" ? "img" : "div");
+    const isFrame = el.kind === "frame";
+    const isImage = el.kind === "image";
+    const node = document.createElement(isImage ? "img" : "div");
     node.className = `export-element export-element-${el.kind || "text"}`;
     node.dataset.elementIndex = String(index);
-    if (el.kind === "image") {
+    if (isImage) {
       node.src = el.src || "";
       node.alt = el.text || "Image ajoutée";
       node.draggable = false;
@@ -206,11 +208,29 @@ function renderVisualElements(data, artboard) {
       node.style.height = "auto";
       node.style.objectFit = "contain";
       node.style.opacity = String(Math.max(0.05, Math.min(1, Number(el.opacity ?? 100) / 100)));
+    } else if (isFrame) {
+      node.style.setProperty("--frame-color", el.color || "#173b67");
+      node.style.width = `${Math.max(8, Number(el.size) || 30)}%`;
+      node.style.opacity = String(Math.max(0.05, Math.min(1, Number(el.opacity ?? 100) / 100)));
+      if (el.src) {
+        node.classList.add("has-image");
+        const img = document.createElement("img");
+        img.src = el.src;
+        img.alt = el.text || "Photo dans le cadre";
+        img.draggable = false;
+        node.append(img);
+      } else {
+        const placeholder = document.createElement("span");
+        placeholder.className = "frame-placeholder";
+        placeholder.textContent = "＋ Ajouter une photo";
+        node.append(placeholder);
+      }
     } else {
-      node.textContent = el.kind === "circle" || el.kind === "rect" || el.kind === "line" ? "" : (el.text || (el.kind === "arrow" ? "↗" : "✳"));
+      node.textContent = ["circle", "rect", "line"].includes(el.kind) ? "" : (el.text || (el.kind === "arrow" ? "↗" : ""));
       node.style.color = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67";
       node.style.setProperty("--element-size", `${Math.max(1, Number(el.size) || 8)}%`);
       if (el.kind === "badge") { node.style.backgroundColor = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67"; node.style.color = "#fff"; }
+      if (el.kind === "text") node.style.whiteSpace = "pre-wrap";
     }
     node.style.left = `${Number(el.x ?? 50)}%`;
     node.style.top = `${Number(el.y ?? 50)}%`;
@@ -235,13 +255,13 @@ function renderVisualElements(data, artboard) {
 function renderElements(){
   const host=$("#elementList"), editor=$("#elementEditor"), list=page().elements||[]; if(!host)return;
   host.innerHTML=""; if(!list.length)host.innerHTML='<p class="hint">Aucun élément supplémentaire.</p>';
-  list.forEach((el,i)=>{const b=document.createElement("button");b.type="button";b.className="element-row"+(i===selectedElement?" active":"");b.textContent=`${i+1}. ${el.kind==="image"?"Image":el.kind}${el.locked?" 🔒":""} · ${el.text||el.kind}`;b.onclick=()=>{selectedElement=i;renderElements();render();};host.append(b);});
+  list.forEach((el,i)=>{const b=document.createElement("button");b.type="button";b.className="element-row"+(i===selectedElement?" active":"");b.textContent=`${i+1}. ${el.kind==="image"?"Image":el.kind}${el.locked?" · Verrouillé":""} · ${el.text||el.kind}`;b.onclick=()=>{selectedElement=i;renderElements();render();};host.append(b);});
   const el=list[selectedElement]; if(editor)editor.hidden=!el; if(!el)return;
   [["elementText",el.text||""],["elementColor",el.color||"#173b67"],["elementSize",el.size||(el.kind==="image"?24:8)],["elementX",el.x??50],["elementY",el.y??50],["elementRotation",el.rotation||0],["elementOpacity",el.opacity??100]].forEach(([id,v])=>{const n=$("#"+id);if(n)n.value=v;});
   const colorBox=$("#elementTextOptions"); if(colorBox)colorBox.hidden=el.kind==="image";
   const lock=$("#lockElement"); if(lock)lock.textContent=el.locked?"Déverrouiller":"Verrouiller";
 }
-function addElement(kind){rememberHistory();const defaults={text:{text:"Votre texte",size:8},badge:{text:"INFORMATION",size:6},circle:{text:"",size:12},rect:{text:"",size:12},line:{text:"",size:8},star:{text:"✳",size:8},arrow:{text:"↗",size:9}};page().elements=page().elements||[];page().elements.push({kind,...(defaults[kind]||defaults.text),color:themes[page().theme]?.accent||"#173b67",x:50,y:50,zIndex:Math.max(10,...page().elements.map(e=>Number(e.zIndex)||0))+1});selectedElement=page().elements.length-1;renderElements();render();scheduleSave();}
+function addElement(kind){rememberHistory();const defaults={text:{text:"Votre texte",size:8},badge:{text:"INFORMATION",size:6},circle:{text:"",size:12},rect:{text:"",size:12},line:{text:"",size:8},star:{text:"",size:8},arrow:{text:"↗",size:9},frame:{text:"Cadre photo",size:30,opacity:100}};page().elements=page().elements||[];page().elements.push({kind,...(defaults[kind]||defaults.text),color:themes[page().theme]?.accent||"#173b67",x:50,y:50,zIndex:Math.max(10,...page().elements.map(e=>Number(e.zIndex)||0))+1});selectedElement=page().elements.length-1;renderElements();render();scheduleSave();}
 function updateSelectedElement(id,value){const el=page().elements?.[selectedElement];if(!el)return;rememberHistory();const keys={elementText:"text",elementColor:"color",elementSize:"size",elementX:"x",elementY:"y",elementRotation:"rotation",elementOpacity:"opacity"};el[keys[id]]=["elementSize","elementX","elementY","elementRotation","elementOpacity"].includes(id)?Number(value):value;renderElements();render();scheduleSave();}
 $$('[data-add-element]').forEach(b=>b.addEventListener('click',()=>addElement(b.dataset.addElement)));
 ["elementText","elementColor","elementSize","elementX","elementY","elementRotation","elementOpacity"].forEach(id=>["input","change"].forEach(evt=>$("#"+id)?.addEventListener(evt,e=>updateSelectedElement(id,e.target.value))));
@@ -265,7 +285,17 @@ $("#elementImageInput")?.addEventListener("change", async event => {
  const file=event.target.files?.[0];if(!file)return;
  if(!file.type.startsWith("image/")){alert("Choisissez un fichier image.");return;}
  if(file.size>8*1024*1024){alert("Image trop volumineuse : 8 Mo maximum.");event.target.value="";return;}
- const reader=new FileReader();reader.onload=()=>{rememberHistory();page().elements=page().elements||[];page().elements.push({kind:"image",text:file.name,src:String(reader.result),size:30,x:50,y:50,zIndex:Math.max(10,...page().elements.map(e=>Number(e.zIndex)||0))+1,opacity:100,rotation:0,locked:false});selectedElement=page().elements.length-1;renderElements();render();scheduleSave();event.target.value="";};reader.readAsDataURL(file);
+ const reader=new FileReader();reader.onload=()=>{
+   rememberHistory();page().elements=page().elements||[];
+   const selected=page().elements[selectedElement];
+   if(selected?.kind==="frame"&&!selected.locked){
+     selected.src=String(reader.result);selected.text=file.name;
+   }else{
+     page().elements.push({kind:"image",text:file.name,src:String(reader.result),size:30,x:50,y:50,zIndex:Math.max(10,...page().elements.map(e=>Number(e.zIndex)||0))+1,opacity:100,rotation:0,locked:false});
+     selectedElement=page().elements.length-1;
+   }
+   renderElements();render();scheduleSave();event.target.value="";
+ };reader.readAsDataURL(file);
 });
 let elementDrag=null;
 $("#artboard")?.addEventListener("pointerdown",event=>{
@@ -504,11 +534,19 @@ async function canvasForPage(data, index) {
   // Capturer directement à la résolution finale : capturer à 1x puis
   // agrandir une miniature rend les textes et les détails flous.
   const exportScale = Math.max(width / previewRect.width, height / previewRect.height);
-  const previewCanvas = await window.htmlToImage.toCanvas(artboard, {
-    pixelRatio: exportScale,
-    backgroundColor: (themes[data.theme] || themes.republic).bg,
-    cacheBust: true
-  });
+  // Masquer uniquement les repères de sélection pendant la capture.
+  // Les éléments graphiques restent présents dans l'export.
+  artboard.classList.add("is-exporting");
+  let previewCanvas;
+  try {
+    previewCanvas = await window.htmlToImage.toCanvas(artboard, {
+      pixelRatio: exportScale,
+      backgroundColor: (themes[data.theme] || themes.republic).bg,
+      cacheBust: true
+    });
+  } finally {
+    artboard.classList.remove("is-exporting");
+  }
 
   // Conserver les dimensions exactes du format demandé. Le rendu est déjà
   // capturé en haute définition ; ce redimensionnement ne sert qu'à corriger

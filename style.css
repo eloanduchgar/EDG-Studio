@@ -92,3 +92,122 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 .export-elements-layer .editor-resize-handle,.export-elements-layer .editor-rotate-handle{display:none}
 .element-actions{display:flex;gap:7px;margin:9px 0}
 #elementEditor[hidden]{display:none!important}
+
+/* Correctifs de rendu — titres longs et pied de page */
+.art-content{width:95%;max-width:95%;min-width:0;gap:16px}
+.art-title{font-size:clamp(30px,8.5cqw,54px);line-height:1.12;max-width:100%;overflow-wrap:break-word;text-wrap:pretty}
+.art-subtitle{max-width:88%;line-height:1.45}
+.art-bottom{gap:10px;align-items:flex-end;line-height:1.25}
+.art-bottom span:first-child{flex:1 1 auto;min-width:0;max-width:82%;overflow-wrap:normal;word-break:keep-all;hyphens:none;font-size:clamp(6px,1.25cqw,8px)}
+.art-bottom span:last-child{flex:0 0 auto;white-space:nowrap;font-size:clamp(6px,1.25cqw,8px)}
+.artboard.is-exporting .export-element.is-selected{outline:none!important}
+.artboard.is-exporting .editor-resize-handle,.artboard.is-exporting .editor-rotate-handle{display:none!important}
+
+/* Cadres photo : zone prête à recevoir une image */
+.export-element-frame{
+  width:calc(var(--element-size) * 1.35);
+  aspect-ratio:4 / 3;
+  min-width:90px;
+  min-height:68px;
+  border:3px dashed var(--frame-color, #173b67);
+  border-radius:10px;
+  background:rgba(255,255,255,.82);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  color:var(--frame-color, #173b67);
+  font-size:clamp(11px,calc(var(--element-size) * .48),20px);
+  font-weight:700;
+}
+.export-element-frame.has-image{border-style:solid;background:#fff}
+.export-element-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.export-element-frame .frame-placeholder{padding:8px;line-height:1.2}
+#elementText{min-height:88px;resize:vertical;white-space:pre-wrap}
+
+
+/* EDG Studio — cohérence visuelle PC / mobile */
+.art-sticker:empty::before{
+  content:"";
+  display:block;
+  width:1em;
+  aspect-ratio:1;
+  background:currentColor;
+  clip-path:polygon(50% 0%,61% 34%,98% 35%,68% 57%,79% 94%,50% 72%,21% 94%,32% 57%,2% 35%,39% 34%);
+}
+.export-element-star:empty::before{
+  content:"";
+  display:block;
+  width:1em;
+  aspect-ratio:1;
+  background:currentColor;
+  clip-path:polygon(50% 0%,61% 34%,98% 35%,68% 57%,79% 94%,50% 72%,21% 94%,32% 57%,2% 35%,39% 34%);
+}
+.art-sticker{line-height:1}
+
+/* Sur petit écran, on conserve la même charte et les mêmes composants.
+   Seule la disposition s'adapte à la largeur disponible. */
+@media(max-width:980px){
+  .editor-shell{grid-template-columns:minmax(0,1fr);gap:18px}
+  .right{position:static;max-height:none;overflow:visible}
+  .left,.right{min-width:0}
+}
+@media(max-width:600px){
+  body{font-size:14px}
+  main{padding:18px 4vw}
+  .top{min-height:68px;height:auto;padding:12px 4vw;gap:12px;align-items:center}
+  .brand{font-size:14px;gap:8px}
+  .brand small{font-size:7px;letter-spacing:1.2px}
+  .topright{gap:7px;flex-wrap:wrap;justify-content:flex-end}
+  .topright #logoutBtn{font-size:10px;padding:8px 9px}
+  .topright #exportAll{font-size:10px;padding:9px}
+  .nav{gap:18px;padding:13px 4vw;font-size:12px;scrollbar-width:thin}
+  .intro{padding:14px 0 24px}
+  .intro h1{font-size:clamp(36px,10vw,50px)}
+  .intro-meta{gap:10px;font-size:8px}
+  .format-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .format{min-height:58px;padding:10px;border-radius:9px}
+  .format b{font-size:11px;line-height:1.25}
+  .format small{font-size:9px;line-height:1.3}
+  .mode-row{gap:7px}
+  .mode{padding:11px 8px;font-size:11px}
+  .history-row{gap:6px}
+  .history-row button{flex:1 1 auto;padding:9px 10px}
+  .starter{gap:7px}
+  .starter b{flex-basis:100%}
+  .starter button{padding:8px 11px}
+  .canvas-wrap{padding:12px;min-height:0;border-radius:12px}
+  .artboard{width:100%;max-width:100%;padding:6.5%}
+  .art-top,.art-bottom{font-size:clamp(7px,2vw,10px)}
+  .art-sticker{font-size:clamp(34px,10vw,58px)}
+  .page-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .page-actions button{min-height:38px;font-size:10px;padding:8px}
+  .page-actions #addPage{grid-column:1/-1}
+  .right{padding:12px;border-radius:12px}
+  .tabs{position:sticky;top:0;z-index:10;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  .tab{min-height:40px;padding:9px 2px;font-size:10px}
+  .tabpane{padding:14px 2px}
+  .style-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .style-choice{min-height:80px;padding:9px}
+  .chips{gap:6px}
+  .chips button,.outline,.btn{min-height:38px}
+  input,textarea,select{font-size:16px;min-height:42px}
+  input[type="range"]{min-height:26px}
+  .below{margin-top:28px;padding:18px}
+  .doleance-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .doleance-form,.report-panel{padding:13px}
+  .calendar-toolbar{gap:7px}
+  .calendar-toolbar>*{flex:1 1 auto}
+  .calendar-toolbar strong{flex-basis:100%;text-align:center;order:-1}
+  .calendar-day{min-height:58px;padding:4px}
+  .calendar-weekday{font-size:8px;padding:5px 1px}
+  .calendar-event{font-size:7px}
+  .project-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  footer{line-height:1.6}
+}
+@media(max-width:380px){
+  .format-row{grid-template-columns:1fr 1fr}
+  .topright #exportAll{display:none}
+  .tabs .tab{font-size:9px}
+  .art-top,.art-bottom{letter-spacing:.5px}
+}
