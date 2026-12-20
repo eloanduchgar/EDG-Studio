@@ -238,10 +238,16 @@ function renderVisualElements(data, artboard) {
       node.style.setProperty("--element-size", `${Math.max(1, Number(el.size) || 8)}%`);
       // iOS may render Unicode asterisk/star characters as colored emoji.
       // Convert legacy text symbols to a real SVG so the design is identical on every device.
+      // Normalize emoji presentation selectors before matching legacy decorative glyphs.
+      // iOS commonly stores ✳️ as U+2733 + U+FE0F, which the older exact regex missed.
+      const normalizedGlyph = String(el.text || "").trim().replace(/[\uFE0E\uFE0F\u200D]/gu, "");
       const legacyAsterisk = el.kind === "text" &&
-        /^[✳✱✴✢✣✥✦✧❇❈❉❊❋✺✻✼✽✾✿*]$/u.test(String(el.text || "").trim());
+        /^[✳✱✴✢✣✥✦✧❇❈❉❊❋✺✻✼✽✾✿*]$/u.test(normalizedGlyph);
       if (graphicPaths[el.kind] || legacyAsterisk) {
         node.classList.add("export-element-vector");
+        node.textContent = "";
+        node.style.background = "transparent";
+        node.style.border = "0";
         const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
         svg.setAttribute("viewBox","0 0 100 100");
         svg.setAttribute("width","100%");
