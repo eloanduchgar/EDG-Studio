@@ -143,21 +143,21 @@ function render() {
   const artboard = $("#artboard");
   if (!artboard) return;
   const theme = themes[data.theme] || themes.republic;
-  artboard.className = `artboard ${theme.cls} layout-${data.layout || "bands"} bg-${data.bg || "solid"}`;
+  artboard.className = `artboard ${theme.cls} layout-${data.layout || "bands"} bg-${data.bg || "solid"}${data.photoPage ? " photo-page" : ""}`;
   artboard.style.aspectRatio = formatRatio();
   artboard.style.maxWidth = ["slide","fbfeed","iglandscape","fbevent","fbcover","fbgroup"].includes(format) ? "720px" : ["story","fbstory"].includes(format) ? "380px" : "520px";
   artboard.style.setProperty("--accent", data.customAccent || theme.accent);
   artboard.style.setProperty("--photo", data.photo ? `url("${data.photo}")` : "none");
-  artboard.style.setProperty("--photo-opacity", data.photo ? ".24" : "0");
+  artboard.style.setProperty("--photo-opacity", data.photo ? String((data.photoOpacity ?? 100)/100) : "0");
   artboard.style.setProperty("--photo-size", data.photoFit === "contain" ? "contain" : data.photoFit === "stretch" ? "100% 100%" : `${Math.max(100, Number(data.photoZoom)||100)}%`);
   artboard.style.setProperty("--photo-position", `${data.photoX ?? 50}% ${data.photoY ?? 50}%`);
-  artboard.style.setProperty("--photo-opacity", data.photo ? String((data.photoOpacity ?? 24)/100) : "0");
+  artboard.style.setProperty("--photo-opacity", data.photo ? String((data.photoOpacity ?? 100)/100) : "0");
   if ($("#photoFit")) $("#photoFit").value = data.photoFit || "cover";
   if ($("#photoPosition")) $("#photoPosition").value = data.photoPosition || "center";
   if ($("#photoZoom")) $("#photoZoom").value = data.photoZoom || 100;
   if ($("#photoX")) $("#photoX").value = data.photoX ?? 50;
   if ($("#photoY")) $("#photoY").value = data.photoY ?? 50;
-  if ($("#photoOpacity")) $("#photoOpacity").value = data.photoOpacity ?? 24;
+  if ($("#photoOpacity")) $("#photoOpacity").value = data.photoOpacity ?? 100;
   if ($("#photoRotation")) $("#photoRotation").value = data.photoRotation ?? 0;
   $("#kicker").textContent = data.kicker || "";
   $("#pageNo").textContent = `${current + 1}/${pages.length}`;
@@ -226,54 +226,9 @@ function renderVisualElements(data, artboard) {
         node.append(placeholder);
       }
     } else {
-      const graphicPaths = {
-        star: '<polygon points="50,3 61,36 96,36 68,57 79,91 50,70 21,91 32,57 4,36 39,36"/>',
-        sparkle: '<path d="M50 2 C56 30 70 44 98 50 C70 56 56 70 50 98 C44 70 30 56 2 50 C30 44 44 30 50 2Z"/>',
-        diamond: '<polygon points="50,3 94,50 50,97 6,50"/>',
-        flower: '<path d="M50 50 C24 50 20 24 38 20 C48 18 50 32 50 50 C50 24 76 20 80 38 C82 48 68 50 50 50 C76 50 80 76 62 80 C52 82 50 68 50 50 C50 76 24 80 20 62 C18 52 32 50 50 50Z"/><circle cx="50" cy="50" r="8"/>',
-        leaf: '<path d="M12 82 C12 28 48 8 90 10 C90 52 70 88 20 88 C42 66 58 48 80 26"/>',
-        arrow: '<path d="M15 85 L82 18 M42 18 H82 V58"/>'
-      };
+      node.textContent = ["circle", "rect", "line"].includes(el.kind) ? "" : (el.text || (el.kind === "arrow" ? "↗" : ""));
       node.style.color = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67";
       node.style.setProperty("--element-size", `${Math.max(1, Number(el.size) || 8)}%`);
-      // iOS may render Unicode asterisk/star characters as colored emoji.
-      // Convert legacy text symbols to a real SVG so the design is identical on every device.
-      // Normalize emoji presentation selectors before matching legacy decorative glyphs.
-      // iOS commonly stores ✳️ as U+2733 + U+FE0F, which the older exact regex missed.
-      const normalizedGlyph = String(el.text || "").normalize("NFC").replace(/[\uFE0E\uFE0F\u200D\uFE0B]/gu, "").trim();
-      // Match the decorative asterisk even when it is stored with extra whitespace,
-      // an emoji variation selector, or under a legacy/non-text element kind.
-      const legacyAsterisk = /^[✳✱✴✢✣✥✦✧❇❈❉❊❋✺✻✼✽✾✿*]+$/u.test(normalizedGlyph);
-      if (graphicPaths[el.kind] || legacyAsterisk) {
-        node.classList.add("export-element-vector");
-        node.textContent = "";
-        node.style.background = "transparent";
-        node.style.border = "0";
-        const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
-        svg.setAttribute("viewBox","0 0 100 100");
-        svg.setAttribute("width","100%");
-        svg.setAttribute("height","100%");
-        svg.setAttribute("aria-hidden","true");
-        const isStrokeShape = legacyAsterisk || el.kind==="arrow" || el.kind==="leaf";
-        const shape = document.createElementNS("http://www.w3.org/2000/svg", isStrokeShape ? "path" : "g");
-        if (legacyAsterisk) {
-          shape.setAttribute("d", "M50 4 V96 M4 50 H96 M17.5 17.5 L82.5 82.5 M82.5 17.5 L17.5 82.5");
-          shape.setAttribute("fill","none");
-          shape.setAttribute("stroke","currentColor");
-          shape.setAttribute("stroke-width","5");
-          shape.setAttribute("stroke-linecap","square");
-        } else if (el.kind==="arrow"||el.kind==="leaf") {
-          shape.setAttribute("d", el.kind==="arrow" ? "M15 85 L82 18 M42 18 H82 V58" : "M12 82 C12 28 48 8 90 10 C90 52 70 88 20 88 C42 66 58 48 80 26");
-          shape.setAttribute("fill","none"); shape.setAttribute("stroke","currentColor"); shape.setAttribute("stroke-width","7"); shape.setAttribute("stroke-linecap","round"); shape.setAttribute("stroke-linejoin","round");
-        } else {
-          shape.innerHTML = graphicPaths[el.kind];
-          shape.setAttribute("fill",el.kind==="flower"?"currentColor":"currentColor");
-          if(el.kind==="flower") shape.setAttribute("stroke","currentColor");
-        }
-        svg.append(shape); node.append(svg);
-      } else {
-        node.textContent = ["circle", "rect", "line"].includes(el.kind) ? "" : (el.text || "");
-      }
       if (el.kind === "badge") { node.style.backgroundColor = el.color || data.customAccent || themes[data.theme]?.accent || "#173b67"; node.style.color = "#fff"; }
       if (el.kind === "text") node.style.whiteSpace = "pre-wrap";
     }
@@ -306,7 +261,7 @@ function renderElements(){
   const colorBox=$("#elementTextOptions"); if(colorBox)colorBox.hidden=el.kind==="image";
   const lock=$("#lockElement"); if(lock)lock.textContent=el.locked?"Déverrouiller":"Verrouiller";
 }
-function addElement(kind){rememberHistory();const defaults={text:{text:"Votre texte",size:8},badge:{text:"INFORMATION",size:6},circle:{text:"",size:12},rect:{text:"",size:12},line:{text:"",size:8},star:{text:"",size:8},sparkle:{text:"",size:8},flower:{text:"",size:10},leaf:{text:"",size:9},diamond:{text:"",size:8},arrow:{text:"",size:9},frame:{text:"Cadre photo",size:30,opacity:100}};page().elements=page().elements||[];page().elements.push({kind,...(defaults[kind]||defaults.text),color:themes[page().theme]?.accent||"#173b67",x:50,y:50,zIndex:Math.max(10,...page().elements.map(e=>Number(e.zIndex)||0))+1});selectedElement=page().elements.length-1;renderElements();render();scheduleSave();}
+function addElement(kind){rememberHistory();const defaults={text:{text:"Votre texte",size:8},badge:{text:"INFORMATION",size:6},circle:{text:"",size:12},rect:{text:"",size:12},line:{text:"",size:8},star:{text:"",size:8},arrow:{text:"↗",size:9},frame:{text:"Cadre photo",size:30,opacity:100}};page().elements=page().elements||[];page().elements.push({kind,...(defaults[kind]||defaults.text),color:themes[page().theme]?.accent||"#173b67",x:50,y:50,zIndex:Math.max(10,...page().elements.map(e=>Number(e.zIndex)||0))+1});selectedElement=page().elements.length-1;renderElements();render();scheduleSave();}
 function updateSelectedElement(id,value){const el=page().elements?.[selectedElement];if(!el)return;rememberHistory();const keys={elementText:"text",elementColor:"color",elementSize:"size",elementX:"x",elementY:"y",elementRotation:"rotation",elementOpacity:"opacity"};el[keys[id]]=["elementSize","elementX","elementY","elementRotation","elementOpacity"].includes(id)?Number(value):value;renderElements();render();scheduleSave();}
 $$('[data-add-element]').forEach(b=>b.addEventListener('click',()=>addElement(b.dataset.addElement)));
 ["elementText","elementColor","elementSize","elementX","elementY","elementRotation","elementOpacity"].forEach(id=>["input","change"].forEach(evt=>$("#"+id)?.addEventListener(evt,e=>updateSelectedElement(id,e.target.value))));
@@ -403,6 +358,7 @@ $$("[data-template]").forEach(button => button.addEventListener("click", () => {
   if (preset) { rememberHistory(); Object.assign(page(), { kicker: preset[0], title: preset[1], subtitle: preset[2] }); render(); }
 }));
 $("#addPage")?.addEventListener("click", () => { pages.splice(current + 1, 0, { ...page(), title: "Nouvelle\npage", subtitle: "Ajoutez votre contenu.", type: "Contenu", photo: "" }); current++; render(); });
+$("#addPhotoPage")?.addEventListener("click", () => { rememberHistory(); pages.splice(current + 1, 0, { ...page(), kicker: "", title: "", subtitle: "", type: "Photo", photo: "", photoPage: true, photoFit: "contain", photoZoom: 100, photoOpacity: 100, photoX: 50, photoY: 50, layout: "bands", bg: "solid", elements: [] }); current++; render(); $("#pane-style")?.scrollIntoView({behavior:"smooth",block:"nearest"}); $("#photoInput")?.click(); });
 $("#duplicatePage")?.addEventListener("click", () => { pages.splice(current + 1, 0, { ...page() }); current++; render(); });
 $("#deletePage")?.addEventListener("click", () => {
   if (pages.length === 1) return alert("Un projet doit conserver au moins une page.");
@@ -425,11 +381,14 @@ $("#photoInput")?.addEventListener("change", async event => {
   if (file.size > 15 * 1024 * 1024) return alert("Image trop volumineuse : 15 Mo maximum.");
   try {
     rememberHistory();
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas"); canvas.width=Math.round(bitmap.width*scale); canvas.height=Math.round(bitmap.height*scale);
-    canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height); bitmap.close?.();
-    page().photo = canvas.toDataURL("image/jpeg", .82);
+    // Conserver le fichier importé tel quel : aucune conversion, compression ni désaturation.
+    page().photo = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error || new Error("Lecture de la photo impossible."));
+      reader.readAsDataURL(file);
+    });
+    page().photoOpacity = 100;
     const cached=pages.map(item=>item.photo||"");
     try { localStorage.setItem(photoCacheKey(),JSON.stringify(cached)); } catch { alert("Le stockage local est plein. Supprimez quelques photos ou utilisez une image plus légère."); page().photo=""; return; }
     render(); setCloudStatus("Photo enregistrée sur cet appareil");
@@ -613,34 +572,39 @@ async function exportPages(all) {
   try {
     const indices = all && mode === "carousel" ? pages.map((_, index) => index) : [current];
     const extension = $("#exportFormat").value === "jpeg" ? "jpeg" : "png";
-    if (all && window.JSZip) {
+    const mime = extension === "jpeg" ? "image/jpeg" : "image/png";
+    const files = [];
+    for (const index of indices) {
+      current = index;
+      render();
+      await new Promise(resolve => requestAnimationFrame(() => resolve()));
+      const canvas = await canvasForPage(pages[index], index);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, .98));
+      if (!blob) throw new Error("Impossible de créer l’image exportée.");
+      files.push(new File([blob], `EDG-Studio-page-${index + 1}.${extension}`, { type: mime }));
+    }
+
+    // Sur iPhone/iPad, le partage natif permet de choisir « Enregistrer l’image »
+    // et de l'envoyer directement dans Photos, sans passer par Fichiers.
+    if (navigator.share && navigator.canShare?.({ files })) {
+      await navigator.share({ files, title: all ? "Carrousel EDG Studio" : "Image EDG Studio" });
+    } else if (all && window.JSZip) {
       const zip = new JSZip();
-      for (const index of indices) {
-        current = index;
-        render();
-        await new Promise(resolve => requestAnimationFrame(() => resolve()));
-        const canvas = await canvasForPage(pages[index], index);
-        const data = canvas.toDataURL(extension === "jpeg" ? "image/jpeg" : "image/png", .95).split(",")[1];
-        zip.file(`EDG-Studio-page-${index + 1}.${extension}`, data, { base64: true });
-      }
+      for (const file of files) zip.file(file.name, file);
       const blob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
       anchor.href = url; anchor.download = "EDG-Studio-carrousel.zip"; anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
+      alert("Le partage natif n’est pas disponible dans ce navigateur : le carrousel a été téléchargé en ZIP. Sur iPhone, ouvre-le puis enregistre les images dans Photos.");
     } else {
-      for (const index of indices) {
-        current = index;
-        render();
-        await new Promise(resolve => requestAnimationFrame(() => resolve()));
-        const canvas = await canvasForPage(pages[index], index);
-        const anchor = document.createElement("a");
-        anchor.href = canvas.toDataURL(extension === "jpeg" ? "image/jpeg" : "image/png", .95);
-        anchor.download = `EDG-Studio-page-${index + 1}.${extension}`; anchor.click();
-        await new Promise(resolve => setTimeout(resolve, 250));
-      }
+      const file = files[0]; const url = URL.createObjectURL(file); const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = file.name; anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      alert("Le partage natif n’est pas disponible dans ce navigateur : l’image a été téléchargée. Sur iPhone, utilise Safari et choisis le partage pour l’enregistrer dans Photos.");
     }
-  } catch (error) { console.error("Export", error); alert("L'export a échoué. Vérifiez les photos importées et réessayez."); }
-  finally {
+  } catch (error) {
+    if (error?.name !== "AbortError") { console.error("Export", error); alert("L'export a échoué. Vérifiez les photos importées et réessayez."); }
+  } finally {
     current = originalCurrent;
     render();
     buttons.forEach(button => button.disabled = false);
