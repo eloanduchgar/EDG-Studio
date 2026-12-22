@@ -32,7 +32,7 @@ const defaultPage = () => ({
   kicker: "ENGAGEMENT CITOYEN", title: "Agir\nensemble.",
   subtitle: "Des initiatives concrètes pour demain.",
   footer: "EDG · ENGAGEMENT & INITIATIVES", theme: "republic",
-  layout: "bands", bg: "solid", sticker: "", type: "Couverture", photo: "", photoFit: "cover", photoPosition: "center", photoZoom: 100, photoX:50, photoY:50, photoOpacity:24, photoRotation:0, photoBrightness:100, photoContrast:100, photoSaturation:100, photoWarmth:0, font: "condensed", elements: []
+  layout: "bands", bg: "solid", sticker: "", type: "Couverture", photo: "", photoFit: "cover", photoPosition: "center", photoZoom: 100, photoX:50, photoY:50, photoOpacity:100, photoRotation:0, font: "condensed", elements: []
 });
 let pages = [defaultPage()], current = 0, mode = "single", format = "social", selectedElement = -1;
 let plans = [], uid = null, saveTimer = null;
@@ -198,7 +198,6 @@ function render() {
   artboard.style.setProperty("--photo-opacity", data.photo ? String((data.photoOpacity ?? 100)/100) : "0");
   artboard.style.setProperty("--photo-size", data.photoFit === "contain" ? "contain" : data.photoFit === "stretch" ? "100% 100%" : `${Math.max(100, Number(data.photoZoom)||100)}%`);
   artboard.style.setProperty("--photo-position", `${data.photoX ?? 50}% ${data.photoY ?? 50}%`);
-  artboard.style.setProperty("--photo-filter", `brightness(${Number(data.photoBrightness ?? 100)}%) contrast(${Number(data.photoContrast ?? 100)}%) saturate(${Number(data.photoSaturation ?? 100)}%) sepia(${Math.max(0, Number(data.photoWarmth ?? 0))/100})`);
 
   artboard.style.setProperty("--photo-opacity", data.photo ? String((data.photoOpacity ?? 100)/100) : "0");
   if ($("#photoFit")) $("#photoFit").value = data.photoFit || "cover";
@@ -208,12 +207,9 @@ function render() {
   if ($("#photoY")) $("#photoY").value = data.photoY ?? 50;
   if ($("#photoOpacity")) $("#photoOpacity").value = data.photoOpacity ?? 100;
   if ($("#photoRotation")) $("#photoRotation").value = data.photoRotation ?? 0;
-  if ($("#photoBrightness")) $("#photoBrightness").value = data.photoBrightness ?? 100;
-  if ($("#photoContrast")) $("#photoContrast").value = data.photoContrast ?? 100;
-  if ($("#photoSaturation")) $("#photoSaturation").value = data.photoSaturation ?? 100;
-  if ($("#photoWarmth")) $("#photoWarmth").value = data.photoWarmth ?? 0;
 
   $("#kicker").textContent = data.kicker || "";
+  $("#kicker").hidden = !String(data.kicker || "").trim();
   $("#pageNo").textContent = `${current + 1}/${pages.length}`;
   $("#artTitle").textContent = data.title || "";
   $("#artSubtitle").textContent = data.subtitle || "";
@@ -447,15 +443,12 @@ $("#photoInput")?.addEventListener("change", async event => {
     render(); setCloudStatus("Photo enregistrée sur cet appareil");
   } catch (error) { console.error("Photo locale",error); alert("Impossible de traiter cette image sur cet appareil."); }
 });
-["photoFit", "photoPosition", "photoZoom", "photoBrightness", "photoContrast", "photoSaturation", "photoWarmth"].forEach(id => ["input", "change"].forEach(type => $("#" + id)?.addEventListener(type, event => {
+["photoFit", "photoPosition", "photoZoom", "photoX", "photoY", "photoOpacity", "photoRotation"].forEach(id => ["input", "change"].forEach(type => $("#" + id)?.addEventListener(type, event => {
   rememberHistory();
   const key = id;
-  page()[key] = ["photoZoom", "photoBrightness", "photoContrast", "photoSaturation", "photoWarmth"].includes(id) ? Number(event.target.value) : event.target.value;
+  page()[key] = ["photoZoom", "photoX", "photoY", "photoOpacity", "photoRotation"].includes(id) ? Number(event.target.value) : event.target.value;
   render(); scheduleSave();
 })));
-$("#resetPhotoAdjustments")?.addEventListener("click", () => {
-  rememberHistory();
-  Object.assign(page(), { photoBrightness: 100, photoContrast: 100, photoSaturation: 100, photoWarmth: 0, photoOpacity: 100 });
   render(); scheduleSave();
 });
 $("#removePhoto")?.addEventListener("click", () => { rememberHistory(); page().photo = ""; render(); scheduleSave(); });
