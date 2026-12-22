@@ -39,6 +39,52 @@ let plans = [], uid = null, saveTimer = null;
 let monthCursor = new Date(), selectedCalendarDate = "", reminderInterval = null;
 const workspaceRef = () => doc(db, "users", uid, "workspace", "main");
 const photoCacheKey = () => `edgStudioPhotos:${uid || "local"}`;
+const PHOTO_DB_NAME = "EDGStudioLocalMedia";
+const PHOTO_DB_STORE = "photoSets";
+function openPhotoDB() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("IndexedDB indisponible"));
+    const request = indexedDB.open(PHOTO_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(PHOTO_DB_STORE)) db.createObjectStore(PHOTO_DB_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Ouverture du stockage impossible"));
+  });
+}
+async function readPhotoCache() {
+  const key = photoCacheKey();
+  try {
+    const db = await openPhotoDB();
+    const value = await new Promise((resolve, reject) => {
+      const tx = db.transaction(PHOTO_DB_STORE, "readonly");
+      const request = tx.objectStore(PHOTO_DB_STORE).get(key);
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    if (Array.isArray(value) && value.length) return value;
+  } catch (error) { console.warn("Lecture IndexedDB des photos", error); }
+  // Migration transparente des photos sauvegardées par les anciennes versions.
+  let legacy = [];
+  try { legacy = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+  if (Array.isArray(legacy) && legacy.length) {
+    try { await writePhotoCache(legacy); localStorage.removeItem(key); } catch (error) { console.warn("Migration des anciennes photos", error); }
+  }
+  return Array.isArray(legacy) ? legacy : [];
+}
+async function writePhotoCache(value) {
+  const db = await openPhotoDB();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(PHOTO_DB_STORE, "readwrite");
+    tx.objectStore(PHOTO_DB_STORE).put(value, photoCacheKey());
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error("Écriture IndexedDB impossible"));
+    tx.onabort = () => reject(tx.error || new Error("Écriture IndexedDB annulée"));
+  });
+  db.close();
+}
 const projectCacheKey = () => `edgStudioProjects:${uid || "local"}`;
 let undoStack = [], redoStack = [], restoringHistory = false;
 function rememberHistory() { if (restoringHistory) return; undoStack.push(JSON.stringify({ pages, current, mode, format })); if (undoStack.length > 40) undoStack.shift(); redoStack = []; updateHistoryButtons(); }
@@ -92,7 +138,7 @@ async function loadCloud() {
     if (snapshot.exists()) {
       const data = snapshot.data();
       if (Array.isArray(data.pages) && data.pages.length) {
-        let cached=[]; try { cached=JSON.parse(localStorage.getItem(photoCacheKey())||"[]"); } catch {}
+        const cached = await readPhotoCache();
         pages = data.pages.map((item,index)=>({...item,photo:cached[index]||""}));
       }
       if (Array.isArray(data.plans)) plans = data.plans;
@@ -121,7 +167,8 @@ function scheduleSave() {
 async function saveCloud() {
   if (!uid) return;
   try {
-    try { localStorage.setItem(photoCacheKey(), JSON.stringify(pages.map(item=>item.photo||""))); } catch {}
+    try { await writePhotoCache(pages.map(item=>item.photo||"")); }
+    catch (storageError) { console.warn("Sauvegarde locale des photos", storageError); }
     await setDoc(workspaceRef(), {
       pages: pages.map(({photo, ...item})=>item), plans, caption: $("#captionInput")?.value || "",
       hashtags: $("#hashtagsInput")?.value || "", instagramHandle: $("#instagramHandle")?.value || "", facebookHandle: $("#facebookHandle")?.value || "", mode, format,
@@ -389,8 +436,7 @@ $("#photoInput")?.addEventListener("change", async event => {
       reader.readAsDataURL(file);
     });
     page().photoOpacity = 100;
-    const cached=pages.map(item=>item.photo||"");
-    try { localStorage.setItem(photoCacheKey(),JSON.stringify(cached)); } catch { alert("Le stockage local est plein. Supprimez quelques photos ou utilisez une image plus légère."); page().photo=""; return; }
+    await writePhotoCache(pages.map(item=>item.photo||""));
     render(); setCloudStatus("Photo enregistrée sur cet appareil");
   } catch (error) { console.error("Photo locale",error); alert("Impossible de traiter cette image sur cet appareil."); }
 });

@@ -128,12 +128,15 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 
 /* EDG Studio — cohérence visuelle PC / mobile */
 .art-sticker:empty::before{
-  content:"";
+  content:"*";
   display:block;
-  width:1em;
-  aspect-ratio:1;
-  background:currentColor;
-  clip-path:polygon(50% 0%,61% 34%,98% 35%,68% 57%,79% 94%,50% 72%,21% 94%,32% 57%,2% 35%,39% 34%);
+  width:auto;
+  aspect-ratio:auto;
+  background:none;
+  clip-path:none;
+  font-family:Georgia,serif;
+  font-weight:700;
+  line-height:1;
 }
 .export-element-star:empty::before{
   content:"";
