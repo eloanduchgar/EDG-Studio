@@ -126,16 +126,17 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 #elementText{min-height:88px;resize:vertical;white-space:pre-wrap}
 
 
-/* EDG Studio — cohérence visuelle PC / mobile */
+/* EDG Studio — astérisque rayonnant d'origine */
 .art-sticker:empty::before{
-  content:"*";
+  content:"";
   display:block;
-  width:auto;
-  aspect-ratio:auto;
-  background:none;
-  clip-path:none;
-  font-family:Georgia,serif;
-  font-weight:700;
+  width:1em;
+  height:1em;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23C83D49' stroke-width='4.5' stroke-linecap='square'%3E%3Cpath d='M50 5V95 M5 50H95 M17.5 17.5L82.5 82.5 M82.5 17.5L17.5 82.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:contain;
+  font-size:1em;
   line-height:1;
 }
 .export-element-star:empty::before{
