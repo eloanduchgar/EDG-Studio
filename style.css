@@ -126,18 +126,16 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 #elementText{min-height:88px;resize:vertical;white-space:pre-wrap}
 
 
-/* EDG Studio — astérisque rayonnant d'origine */
+/* EDG Studio — cohérence visuelle PC / mobile */
 .art-sticker:empty::before{
   content:"";
   display:block;
   width:1em;
   height:1em;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23C83D49' stroke-width='4.5' stroke-linecap='square'%3E%3Cpath d='M50 5V95 M5 50H95 M17.5 17.5L82.5 82.5 M82.5 17.5L17.5 82.5'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat:no-repeat;
   background-position:center;
   background-size:contain;
-  font-size:1em;
-  line-height:1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23C83D49' stroke-width='5' stroke-linecap='square'%3E%3Cpath d='M50 4V96M4 50H96M17.5 17.5L82.5 82.5M82.5 17.5L17.5 82.5'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='4' fill='%23C83D49'/%3E%3C/svg%3E");
 }
 .export-element-star:empty::before{
   content:"";
@@ -230,21 +228,125 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 }
 
 
-/* Pages photo : image fidèle, sans filtre ni voile, texte en haut et signature en bas. */
-.artboard.photo-page{background-color:#fff;padding:5.5%;}
-.artboard.photo-page:before{opacity:1!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;}
-.artboard.photo-page:after{display:none!important;}
-.artboard.photo-page .art-top{position:relative;z-index:3;align-items:flex-start;}
-.artboard.photo-page .art-top span:first-child{background:rgba(255,255,255,.92);color:#17232e;padding:7px 10px;border-radius:3px;letter-spacing:.8px;}
-.artboard.photo-page .art-content{position:absolute;z-index:3;top:14%;left:5.5%;right:5.5%;width:auto;max-width:89%;gap:5px;padding:0;}
-.artboard.photo-page .art-title{font:800 clamp(18px,5cqw,30px)/1.08 "DM Sans";text-transform:none;letter-spacing:-.3px;color:#17232e;text-shadow:0 1px 5px #fff,0 1px 12px #fff;}
-.artboard.photo-page .art-subtitle{font:600 clamp(10px,2.4cqw,14px)/1.3 "DM Sans";color:#17232e;text-shadow:0 1px 5px #fff,0 1px 12px #fff;}
-.artboard.photo-page .art-shape,.artboard.photo-page .art-sticker{display:none!important;}
-.artboard.photo-page .art-bottom{position:relative;z-index:4;padding:7px 9px;border-radius:4px;background:rgba(255,255,255,.9);color:#17232e;}
-.artboard.photo-page .art-bottom span:last-child{display:none;}
-@media(max-width:600px){.page-actions button{min-height:36px}.artboard.photo-page .art-content{top:12%;}}
+/* Bibliothèque de décorations vectorielles : formes nettes, jamais des emoji */
+.export-element-vector{width:var(--element-size);height:var(--element-size);min-width:20px;min-height:20px;display:grid;place-items:center}
+.export-element-vector svg{display:block;width:100%;height:100%;overflow:visible}
+.export-element-vector polygon,.export-element-vector g{fill:currentColor}
+.export-element-vector path{vector-effect:non-scaling-stroke}
+.export-element-vector.is-selected{outline:1px dashed rgba(23,59,103,.55);outline-offset:4px}
+@media (max-width:700px){
+  #pane-stickers .element-add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #pane-stickers .element-add .chip{min-height:42px;white-space:normal}
+  .export-element-vector{min-width:24px;min-height:24px}
+}
 
-.photo-adjustments-heading{font-weight:800;font-size:14px;margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line,#d9e0e6)}
-#resetPhotoAdjustments{margin-top:10px;width:100%}
 
-#kicker[hidden]{display:none!important}
+/* FIX V7 — empêcher le sous-titre de chevaucher les dernières lignes du titre */
+#artboard .art-content{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start;
+  justify-content:center;
+  gap:0 !important;
+  height:auto;
+  min-height:0;
+  overflow:visible;
+}
+#artboard .art-title{
+  display:block !important;
+  position:relative !important;
+  flex:0 0 auto !important;
+  line-height:1.12 !important;
+  margin:0 !important;
+  padding-bottom:0.08em;
+  white-space:pre-line !important;
+  overflow:visible;
+}
+#artboard .art-subtitle{
+  display:block !important;
+  position:relative !important;
+  flex:0 0 auto !important;
+  clear:both;
+  margin-top:clamp(24px, 4.5cqw, 42px) !important;
+  line-height:1.48 !important;
+  white-space:pre-line !important;
+  overflow-wrap:anywhere;
+  max-width:88%;
+}
+@media (max-width:600px){
+  #artboard .art-content{width:100%;max-width:100%}
+  #artboard .art-subtitle{margin-top:24px !important;max-width:94%}
+}
+/* Même espacement pendant la capture/export */
+#artboard.is-exporting .art-subtitle{margin-top:clamp(24px, 4.5cqw, 42px) !important}
+
+
+/* V8 — séparation réelle titre / sous-titre sur l'aperçu ET l'export.
+   Le conteneur flex gère l'espacement : pas de marge dépendante du navigateur. */
+#artboard .art-content{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  row-gap:clamp(34px,5.2cqw,58px) !important;
+  column-gap:0 !important;
+}
+#artboard .art-title{
+  position:relative !important;
+  display:block !important;
+  flex:0 0 auto !important;
+  margin:0 !important;
+  padding:0 0 .12em 0 !important;
+  line-height:1.16 !important;
+  white-space:pre-line !important;
+}
+#artboard .art-subtitle{
+  position:relative !important;
+  display:block !important;
+  flex:0 0 auto !important;
+  clear:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  line-height:1.5 !important;
+  white-space:pre-line !important;
+  max-width:90% !important;
+  overflow-wrap:anywhere !important;
+}
+#artboard.is-exporting .art-content{
+  row-gap:clamp(34px,5.2cqw,58px) !important;
+}
+#artboard.is-exporting .art-subtitle{margin:0 !important}
+@media(max-width:600px){
+  #artboard .art-content{row-gap:clamp(28px,4.5cqw,44px) !important}
+  #artboard .art-subtitle{max-width:96% !important}
+}
+
+/* Décoration signature : astérisque vectoriel identique sur ordinateur et mobile. */
+.art-sticker{width:1em;height:1em;font-size:66px;line-height:1;display:block;color:var(--accent);font-family:inherit;}
+.art-sticker:empty{font-size:clamp(42px,10vw,66px);}
+@media(max-width:600px){.art-sticker:empty{font-size:clamp(42px,10vw,58px);}}
+
+/* Legacy decorative asterisks are rendered as vector artwork on every platform */
+.export-element-vector {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  border: 0 !important;
+  font-family: inherit !important;
+  line-height: 0 !important;
+  color: var(--accent, #bd4650);
+}
+.export-element-vector > svg {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: visible;
+}
+
+
+/* Correctif V13 : écran de connexion toujours au premier plan et interactif. */
+.auth-gate{z-index:99999;pointer-events:auto}
+.auth-card{position:relative;z-index:1;pointer-events:auto}
+#authForm input,#authForm button{position:relative;z-index:2;pointer-events:auto}
+#authSubmit:disabled{opacity:.7;cursor:wait}
