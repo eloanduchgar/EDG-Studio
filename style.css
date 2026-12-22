@@ -350,11 +350,3 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 .auth-card{position:relative;z-index:1;pointer-events:auto}
 #authForm input,#authForm button{position:relative;z-index:2;pointer-events:auto}
 #authSubmit:disabled{opacity:.7;cursor:wait}
-
-/* EDG Studio — propriétés avancées des blocs de texte */
-.text-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
-.text-editor-grid select{width:100%;min-width:0}
-.text-format-actions{display:flex;gap:7px;margin:8px 0 12px}
-.text-format-actions .chip.active{background:#173b67;color:#fff;border-color:#173b67}
-.export-element-text{box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere}
-.export-element-text.has-text-background{display:inline-block}
